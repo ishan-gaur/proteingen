@@ -1,6 +1,8 @@
 from .esm import ESMC, ESM3, ESM3IF, ESMForgeAPI
 from .dplm2 import DPLM2, DPLM2Tokenizer
 from .frame2seq import Frame2seq, Frame2seqConditioning
+from .mpnn.tokenizer import MPNNTokenizer
+from .rocklin_ddg.stability_predictor import PreTrainedStabilityPredictor as MegaScaleStabilityPredictor
 
 __all__ = [
     "ESMC",
@@ -11,6 +13,9 @@ __all__ = [
     "DPLM2Tokenizer",
     "Frame2seq",
     "Frame2seqConditioning",
+    "MPNNTokenizer",
+    "ProteinMPNN",
+    "MegaScaleStabilityPredictor",
 ]
 
 try:

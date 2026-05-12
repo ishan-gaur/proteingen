@@ -1,6 +1,7 @@
 # ProteinGuide Workflow
 
-End-to-end recipe for guided protein sequence generation, based on [ProteinGuide](https://arxiv.org/abs/2505.04823). Each step maps to one of the four library design modules and links to the relevant module page for details.
+In this workflow we describe how to create your own [ProteinGuide](https://arxiv.org/abs/2505.04823) pipeline. As usual the steps are mapped onto modules from the four library design steps and links to the relevant module pages are included below for details.
+
 
 ## Overview
 

@@ -492,11 +492,11 @@ name = "cuequivariance"
 version = "0.10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "networkx" },
-    { name = "numpy" },
-    { name = "opt-einsum" },
-    { name = "scipy" },
-    { name = "sympy", version = "1.14.0", source = { registry = "https://pypi.org/simple" } },
+    { name = "networkx", marker = "sys_platform == 'linux'" },
+    { name = "numpy", marker = "sys_platform == 'linux'" },
+    { name = "opt-einsum", marker = "sys_platform == 'linux'" },
+    { name = "scipy", marker = "sys_platform == 'linux'" },
+    { name = "sympy", version = "1.14.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform == 'linux'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9e/df/eaad918ad320805c08ec29ca5f3df8f89b1d0b6c828668d0c10e94ae6b6e/cuequivariance-0.10.0.tar.gz", hash = "sha256:8be785f84a0c25b6b3e927e551078be261f0900c583a7c8c95744bcd5fa1967d", size = 214826, upload-time = "2026-04-22T01:20:40.317Z" }
 wheels = [
@@ -508,10 +508,10 @@ name = "cuequivariance-ops-cu12"
 version = "0.10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas-cu12", version = "12.6.4.1", source = { registry = "https://pypi.org/simple" } },
-    { name = "nvidia-ml-py" },
-    { name = "platformdirs" },
-    { name = "tqdm" },
+    { name = "nvidia-cublas-cu12", version = "12.6.4.1", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform == 'linux'" },
+    { name = "nvidia-ml-py", marker = "sys_platform == 'linux'" },
+    { name = "platformdirs", marker = "sys_platform == 'linux'" },
+    { name = "tqdm", marker = "sys_platform == 'linux'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/7d/67/2973cc46a08c4363c3d35357d374a827edc70f354ee7c20d86fd34a03ddb/cuequivariance_ops_cu12-0.10.0-py3-none-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:446516fa0f576eefb453339d174227b7743ff806e882a14b72ff81282cd87c83", size = 31084985, upload-time = "2026-04-22T01:14:19.747Z" },
@@ -523,8 +523,8 @@ name = "cuequivariance-ops-torch-cu12"
 version = "0.10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cuequivariance-ops-cu12" },
-    { name = "scipy" },
+    { name = "cuequivariance-ops-cu12", marker = "sys_platform == 'linux'" },
+    { name = "scipy", marker = "sys_platform == 'linux'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/7e/21/c878914f61f1832fece26290220d1ee2cd1982744b18b9549e2db487a157/cuequivariance_ops_torch_cu12-0.10.0-cp312-cp312-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:e4e02b88a11853a63e95362e41f8c50b5e8e01613dddb03aeaa80191c7c00085", size = 396067, upload-time = "2026-04-22T01:14:42.29Z" },
@@ -536,7 +536,7 @@ name = "cuequivariance-torch"
 version = "0.10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cuequivariance" },
+    { name = "cuequivariance", marker = "sys_platform == 'linux'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/35/d6/b2e18f0c7f176741804ecdaec1821b954988b952f668b619ae463ea31818/cuequivariance_torch-0.10.0.tar.gz", hash = "sha256:90af8143f3b8f6e97beeca2853a31fd67f1de9c1820a0547465f82d78b423df8", size = 167365, upload-time = "2026-04-22T01:20:46.178Z" }
 wheels = [
@@ -1075,7 +1075,7 @@ wheels = [
 
 [[package]]
 name = "ipython"
-version = "9.10.0"
+version = "9.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn') or (extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3')" },
@@ -1089,9 +1089,9 @@ dependencies = [
     { name = "stack-data" },
     { name = "traitlets" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a6/60/2111715ea11f39b1535bed6024b7dec7918b71e5e5d30855a5b503056b50/ipython-9.10.0.tar.gz", hash = "sha256:cd9e656be97618a0676d058134cd44e6dc7012c0e5cb36a9ce96a8c904adaf77", size = 4426526, upload-time = "2026-02-02T10:00:33.594Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2a/34/29b18c62e39ee2f7a6a3bba7efd952729d8aadd45ca17efc34453b717665/ipython-9.6.0.tar.gz", hash = "sha256:5603d6d5d356378be5043e69441a072b50a5b33b4503428c77b04cb8ce7bc731", size = 4396932, upload-time = "2025-09-29T10:55:53.948Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3d/aa/898dec789a05731cd5a9f50605b7b44a72bd198fd0d4528e11fc610177cc/ipython-9.10.0-py3-none-any.whl", hash = "sha256:c6ab68cc23bba8c7e18e9b932797014cc61ea7fd6f19de180ab9ba73e65ee58d", size = 622774, upload-time = "2026-02-02T10:00:31.503Z" },
+    { url = "https://files.pythonhosted.org/packages/48/c5/d5e07995077e48220269c28a221e168c91123ad5ceee44d548f54a057fc0/ipython-9.6.0-py3-none-any.whl", hash = "sha256:5f77efafc886d2f023442479b8149e7d86547ad0a979e9da9f045d252f648196", size = 616170, upload-time = "2025-09-29T10:55:47.676Z" },
 ]
 
 [[package]]
@@ -1136,14 +1136,14 @@ wheels = [
 
 [[package]]
 name = "jedi"
-version = "0.19.2"
+version = "0.17.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "parso" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/72/3a/79a912fbd4d8dd6fbb02bf69afd3bb72cf0c729bb3063c6f4498603db17a/jedi-0.19.2.tar.gz", hash = "sha256:4770dc3de41bde3966b02eb84fbcf557fb33cce26ad23da12c742fb50ecb11f0", size = 1231287, upload-time = "2024-11-11T01:41:42.873Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/39/67/50d1653038dafe06ca2cc55c4598c5f8318d519c12a7a288d7826280ee22/jedi-0.17.2.tar.gz", hash = "sha256:86ed7d9b750603e4ba582ea8edc678657fb4007894a12bcf6f4bb97892f31d20", size = 1139617, upload-time = "2020-07-17T19:57:05.695Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c0/5a/9cac0c82afec3d09ccd97c8b6502d48f165f9124db81b4bcb90b4af974ee/jedi-0.19.2-py2.py3-none-any.whl", hash = "sha256:a8ef22bde8490f57fe5c7681a3c83cb58874daf72b4784de3cce5b6ef6edb5b9", size = 1572278, upload-time = "2024-11-11T01:41:40.175Z" },
+    { url = "https://files.pythonhosted.org/packages/c3/d4/36136b18daae06ad798966735f6c3fb96869c1be9f8245d2a8f556e40c36/jedi-0.17.2-py2.py3-none-any.whl", hash = "sha256:98cc583fa0f2f8304968199b01b6b4b94f469a1f4a74c1560506ca2a211378b5", size = 1424244, upload-time = "2020-07-17T19:57:02.022Z" },
 ]
 
 [[package]]
@@ -1756,7 +1756,7 @@ resolution-markers = [
     "sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "nvidia-cublas-cu12", version = "12.4.5.8", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-10-proteingen-progen3' or extra == 'group-10-proteingen-dev-progen3'" },
+    { name = "nvidia-cublas-cu12", version = "12.4.5.8", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-progen3') or (sys_platform == 'linux' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn') or (extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/9f/fd/713452cd72343f682b1c7b9321e23829f00b842ceaedcda96e742ea0b0b3/nvidia_cudnn_cu12-9.1.0.70-py3-none-manylinux2014_x86_64.whl", hash = "sha256:165764f44ef8c61fcdfdfdbe769d687e06374059fbb388b6c89ecb0e28793a6f", size = 664752741, upload-time = "2024-04-22T15:24:15.253Z" },
@@ -1771,7 +1771,7 @@ resolution-markers = [
     "sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "nvidia-cublas-cu12", version = "12.6.4.1", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-pmpnn') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra != 'group-10-proteingen-dev-pmpnn') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn') or (extra != 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-pmpnn') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra != 'extra-10-proteingen-progen3' and extra != 'group-10-proteingen-dev-pmpnn' and extra != 'group-10-proteingen-dev-progen3')" },
+    { name = "nvidia-cublas-cu12", version = "12.6.4.1", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-pmpnn') or (sys_platform == 'linux' and extra == 'group-10-proteingen-dev-pmpnn') or (sys_platform == 'linux' and extra != 'extra-10-proteingen-progen3' and extra != 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/99/93/a201a12d3ec1caa8c6ac34c1c2f9eeb696b886f0c36ff23c638b46603bd0/nvidia_cudnn_cu12-9.5.1.17-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:9fd4584468533c61873e5fda8ca41bac3a38bcb2d12350830c69b0a96a7e4def", size = 570523509, upload-time = "2024-10-25T19:53:03.148Z" },
@@ -1787,7 +1787,7 @@ resolution-markers = [
     "sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "nvidia-nvjitlink-cu12", version = "12.4.127", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-10-proteingen-progen3' or extra == 'group-10-proteingen-dev-progen3'" },
+    { name = "nvidia-nvjitlink-cu12", version = "12.4.127", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-progen3') or (sys_platform == 'linux' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn') or (extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/7a/8a/0e728f749baca3fbeffad762738276e5df60851958be7783af121a7221e7/nvidia_cufft_cu12-11.2.1.3-py3-none-manylinux2014_aarch64.whl", hash = "sha256:5dad8008fc7f92f5ddfa2101430917ce2ffacd86824914c82e28990ad7f00399", size = 211422548, upload-time = "2024-06-18T19:33:39.396Z" },
@@ -1803,7 +1803,7 @@ resolution-markers = [
     "sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "nvidia-nvjitlink-cu12", version = "12.6.85", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-pmpnn') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra != 'group-10-proteingen-dev-pmpnn') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn') or (extra != 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-pmpnn') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra != 'extra-10-proteingen-progen3' and extra != 'group-10-proteingen-dev-pmpnn' and extra != 'group-10-proteingen-dev-progen3')" },
+    { name = "nvidia-nvjitlink-cu12", version = "12.6.85", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-pmpnn') or (sys_platform == 'linux' and extra == 'group-10-proteingen-dev-pmpnn') or (sys_platform == 'linux' and extra != 'extra-10-proteingen-progen3' and extra != 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/1f/37/c50d2b2f2c07e146776389e3080f4faf70bcc4fa6e19d65bb54ca174ebc3/nvidia_cufft_cu12-11.3.0.4-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:d16079550df460376455cba121db6564089176d9bac9e4f360493ca4741b22a6", size = 200164144, upload-time = "2024-11-20T17:40:58.288Z" },
@@ -1858,9 +1858,9 @@ resolution-markers = [
     "sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "nvidia-cublas-cu12", version = "12.4.5.8", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-10-proteingen-progen3' or extra == 'group-10-proteingen-dev-progen3'" },
-    { name = "nvidia-cusparse-cu12", version = "12.3.1.170", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-10-proteingen-progen3' or extra == 'group-10-proteingen-dev-progen3'" },
-    { name = "nvidia-nvjitlink-cu12", version = "12.4.127", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-10-proteingen-progen3' or extra == 'group-10-proteingen-dev-progen3'" },
+    { name = "nvidia-cublas-cu12", version = "12.4.5.8", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-progen3') or (sys_platform == 'linux' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn') or (extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3')" },
+    { name = "nvidia-cusparse-cu12", version = "12.3.1.170", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-progen3') or (sys_platform == 'linux' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn') or (extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3')" },
+    { name = "nvidia-nvjitlink-cu12", version = "12.4.127", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-progen3') or (sys_platform == 'linux' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn') or (extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/46/6b/a5c33cf16af09166845345275c34ad2190944bcc6026797a39f8e0a282e0/nvidia_cusolver_cu12-11.6.1.9-py3-none-manylinux2014_aarch64.whl", hash = "sha256:d338f155f174f90724bbde3758b7ac375a70ce8e706d70b018dd3375545fc84e", size = 127634111, upload-time = "2024-06-18T19:35:01.793Z" },
@@ -1876,9 +1876,9 @@ resolution-markers = [
     "sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "nvidia-cublas-cu12", version = "12.6.4.1", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-pmpnn') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra != 'group-10-proteingen-dev-pmpnn') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn') or (extra != 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-pmpnn') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra != 'extra-10-proteingen-progen3' and extra != 'group-10-proteingen-dev-pmpnn' and extra != 'group-10-proteingen-dev-progen3')" },
-    { name = "nvidia-cusparse-cu12", version = "12.5.4.2", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-pmpnn') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra != 'group-10-proteingen-dev-pmpnn') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn') or (extra != 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-pmpnn') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra != 'extra-10-proteingen-progen3' and extra != 'group-10-proteingen-dev-pmpnn' and extra != 'group-10-proteingen-dev-progen3')" },
-    { name = "nvidia-nvjitlink-cu12", version = "12.6.85", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-pmpnn') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra != 'group-10-proteingen-dev-pmpnn') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn') or (extra != 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-pmpnn') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra != 'extra-10-proteingen-progen3' and extra != 'group-10-proteingen-dev-pmpnn' and extra != 'group-10-proteingen-dev-progen3')" },
+    { name = "nvidia-cublas-cu12", version = "12.6.4.1", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-pmpnn') or (sys_platform == 'linux' and extra == 'group-10-proteingen-dev-pmpnn') or (sys_platform == 'linux' and extra != 'extra-10-proteingen-progen3' and extra != 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn')" },
+    { name = "nvidia-cusparse-cu12", version = "12.5.4.2", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-pmpnn') or (sys_platform == 'linux' and extra == 'group-10-proteingen-dev-pmpnn') or (sys_platform == 'linux' and extra != 'extra-10-proteingen-progen3' and extra != 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn')" },
+    { name = "nvidia-nvjitlink-cu12", version = "12.6.85", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-pmpnn') or (sys_platform == 'linux' and extra == 'group-10-proteingen-dev-pmpnn') or (sys_platform == 'linux' and extra != 'extra-10-proteingen-progen3' and extra != 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/93/17/dbe1aa865e4fdc7b6d4d0dd308fdd5aaab60f939abfc0ea1954eac4fb113/nvidia_cusolver_cu12-11.7.1.2-py3-none-manylinux2014_aarch64.whl", hash = "sha256:0ce237ef60acde1efc457335a2ddadfd7610b892d94efee7b776c64bb1cac9e0", size = 157833628, upload-time = "2024-10-01T17:05:05.591Z" },
@@ -1896,7 +1896,7 @@ resolution-markers = [
     "sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "nvidia-nvjitlink-cu12", version = "12.4.127", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-10-proteingen-progen3' or extra == 'group-10-proteingen-dev-progen3'" },
+    { name = "nvidia-nvjitlink-cu12", version = "12.4.127", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-progen3') or (sys_platform == 'linux' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn') or (extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/96/a9/c0d2f83a53d40a4a41be14cea6a0bf9e668ffcf8b004bd65633f433050c0/nvidia_cusparse_cu12-12.3.1.170-py3-none-manylinux2014_aarch64.whl", hash = "sha256:9d32f62896231ebe0480efd8a7f702e143c98cfaa0e8a76df3386c1ba2b54df3", size = 207381987, upload-time = "2024-06-18T19:35:32.989Z" },
@@ -1912,7 +1912,7 @@ resolution-markers = [
     "sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "nvidia-nvjitlink-cu12", version = "12.6.85", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-pmpnn') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra != 'group-10-proteingen-dev-pmpnn') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn') or (extra != 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-pmpnn') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra != 'extra-10-proteingen-progen3' and extra != 'group-10-proteingen-dev-pmpnn' and extra != 'group-10-proteingen-dev-progen3')" },
+    { name = "nvidia-nvjitlink-cu12", version = "12.6.85", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-pmpnn') or (sys_platform == 'linux' and extra == 'group-10-proteingen-dev-pmpnn') or (sys_platform == 'linux' and extra != 'extra-10-proteingen-progen3' and extra != 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/eb/eb/6681efd0aa7df96b4f8067b3ce7246833dd36830bb4cec8896182773db7d/nvidia_cusparse_cu12-12.5.4.2-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:d25b62fb18751758fe3c93a4a08eff08effedfe4edf1c6bb5afd0890fe88f887", size = 216451147, upload-time = "2024-11-20T17:44:18.055Z" },
@@ -2081,11 +2081,11 @@ wheels = [
 
 [[package]]
 name = "parso"
-version = "0.8.6"
+version = "0.7.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/81/76/a1e769043c0c0c9fe391b702539d594731a4362334cdf4dc25d0c09761e7/parso-0.8.6.tar.gz", hash = "sha256:2b9a0332696df97d454fa67b81618fd69c35a7b90327cbe6ba5c92d2c68a7bfd", size = 401621, upload-time = "2026-02-09T15:45:24.425Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/40/01/e0b8d2168fb299af90a78a5919257f821e5c21399bf0906c14c9e573db3f/parso-0.7.1.tar.gz", hash = "sha256:caba44724b994a8a5e086460bb212abc5a8bc46951bf4a9a1210745953622eb9", size = 400854, upload-time = "2020-07-23T23:06:41.931Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b6/61/fae042894f4296ec49e3f193aff5d7c18440da9e48102c3315e1bc4519a7/parso-0.8.6-py2.py3-none-any.whl", hash = "sha256:2c549f800b70a5c4952197248825584cb00f033b29c692671d3bf08bf380baff", size = 106894, upload-time = "2026-02-09T15:45:21.391Z" },
+    { url = "https://files.pythonhosted.org/packages/93/d1/e635bdde32890db5aeb2ffbde17e74f68986305a4466b0aa373b861e3f00/parso-0.7.1-py2.py3-none-any.whl", hash = "sha256:97218d9159b2520ff45eb78028ba8b50d2bc61dcc062a9682666f2dc4bd331ea", size = 109522, upload-time = "2020-07-23T23:06:38.689Z" },
 ]
 
 [[package]]
@@ -2245,6 +2245,7 @@ dependencies = [
     { name = "numpy" },
     { name = "pandas" },
     { name = "peft" },
+    { name = "python-language-server" },
     { name = "python-lsp-server" },
     { name = "rc-foundry" },
     { name = "tmtools" },
@@ -2294,6 +2295,7 @@ requires-dist = [
     { name = "pandas" },
     { name = "peft", specifier = ">=0.13.0" },
     { name = "progen3", marker = "extra == 'progen3'", git = "https://github.com/Profluent-AI/progen3.git" },
+    { name = "python-language-server", specifier = ">=0.36.2" },
     { name = "python-lsp-server", specifier = ">=1.14.0" },
     { name = "rc-foundry", specifier = ">=0.1.11" },
     { name = "rc-foundry", extras = ["all"], marker = "extra == 'pmpnn'" },
@@ -2541,6 +2543,33 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/f0/26/19cadc79a718c5edbec86fd4919a6b6d3f681039a2f6d66d14be94e75fb9/python_dotenv-1.2.1.tar.gz", hash = "sha256:42667e897e16ab0d66954af0e60a9caa94f0fd4ecf3aaf6d2d260eec1aa36ad6", size = 44221, upload-time = "2025-10-26T15:12:10.434Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/14/1b/a298b06749107c305e1fe0f814c6c74aea7b2f1e10989cb30f544a1b3253/python_dotenv-1.2.1-py3-none-any.whl", hash = "sha256:b81ee9561e9ca4004139c6cbba3a238c32b03e4894671e181b671e8cb8425d61", size = 21230, upload-time = "2025-10-26T15:12:09.109Z" },
+]
+
+[[package]]
+name = "python-jsonrpc-server"
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "ujson" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/81/7d/c4c4102b94ef2e090d94fc02625653d3d3a0306e53ef24bcb6e9496bfc1e/python-jsonrpc-server-0.4.0.tar.gz", hash = "sha256:62c543e541f101ec5b57dc654efc212d2c2e3ea47ff6f54b2e7dcb36ecf20595", size = 26491, upload-time = "2020-09-08T19:22:46.939Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f9/4c/fa4be41bfc1aa933fe9f9990472dfbbe14527b8864c8a722df0799258966/python_jsonrpc_server-0.4.0-py3-none-any.whl", hash = "sha256:e5a908ff182e620aac07db5f57887eeb0afe33993008f57dc1b85b594cea250c", size = 8947, upload-time = "2020-09-08T19:22:48.17Z" },
+]
+
+[[package]]
+name = "python-language-server"
+version = "0.36.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "jedi" },
+    { name = "pluggy" },
+    { name = "python-jsonrpc-server" },
+    { name = "ujson" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/66/30/0c31b052ede62bbeddf4110db57c78d3c704506178caa18b2f0be2271293/python-language-server-0.36.2.tar.gz", hash = "sha256:9984c84a67ee2c5102c8e703215f407fcfa5e62b0ae86c9572d0ada8c4b417b0", size = 74499, upload-time = "2020-12-11T19:25:05.766Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9d/27/85acd3c6dc88bfec5fa14822b88a8d048e13132a0475047950c1aa85ef0d/python_language_server-0.36.2-py2.py3-none-any.whl", hash = "sha256:a0ad0aca03f4a20c1c40f4f230c6773eac82c9b7cdb026cb09ba10237f4815d5", size = 51705, upload-time = "2020-12-11T19:25:04.751Z" },
 ]
 
 [[package]]
@@ -3279,7 +3308,7 @@ resolution-markers = [
     "sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "filelock", marker = "extra == 'extra-10-proteingen-progen3' or extra == 'group-10-proteingen-dev-progen3'" },
+    { name = "filelock", marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-progen3') or (sys_platform == 'linux' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn') or (extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/78/eb/65f5ba83c2a123f6498a3097746607e5b2f16add29e36765305e4ac7fdd8/triton-3.1.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:c8182f42fd8080a7d39d666814fa36c5e30cc00ea7eeeb1a2983dbb4c99a0fdc", size = 209551444, upload-time = "2024-10-14T16:05:53.433Z" },
@@ -3293,7 +3322,7 @@ resolution-markers = [
     "sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "setuptools", marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-pmpnn') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra != 'group-10-proteingen-dev-pmpnn') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn') or (extra != 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-pmpnn') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra != 'extra-10-proteingen-progen3' and extra != 'group-10-proteingen-dev-pmpnn' and extra != 'group-10-proteingen-dev-progen3')" },
+    { name = "setuptools", marker = "(sys_platform == 'linux' and extra == 'extra-10-proteingen-pmpnn') or (sys_platform == 'linux' and extra == 'group-10-proteingen-dev-pmpnn') or (sys_platform == 'linux' and extra != 'extra-10-proteingen-progen3' and extra != 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'extra-10-proteingen-progen3') or (extra == 'extra-10-proteingen-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'group-10-proteingen-dev-pmpnn' and extra == 'group-10-proteingen-dev-progen3') or (extra == 'extra-10-proteingen-progen3' and extra == 'group-10-proteingen-dev-pmpnn')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/24/5f/950fb373bf9c01ad4eb5a8cd5eaf32cdf9e238c02f9293557a2129b9c4ac/triton-3.3.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:9999e83aba21e1a78c1f36f21bce621b77bcaa530277a50484a7cb4a822f6e43", size = 155669138, upload-time = "2025-05-29T23:39:51.771Z" },

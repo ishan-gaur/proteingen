@@ -8,7 +8,6 @@ from .generative_modeling import (
     LogitFormatter,
     PassThroughLogitFormatter,
     MaskedModelLogitFormatter,
-    MPNNTokenizer,
 )
 from .predictive_modeling import (
     PredictiveModel,
@@ -36,6 +35,7 @@ from .models import (
     ESMForgeAPI,
     DPLM2,
     DPLM2Tokenizer,
+    MPNNTokenizer,
 )
 
 __all__ = [

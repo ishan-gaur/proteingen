@@ -1,18 +1,36 @@
 from __future__ import annotations
 
+import os
 import torch
 import torch.utils.checkpoint
+from contextlib import contextmanager
 from typing import TypedDict
 
 from ...generative_modeling import (
     GenerativeModelWithEmbedding,
     LogitFormatter,
-    MPNNTokenizer,
 )
+from .tokenizer import MPNNTokenizer
 from mpnn.model.mpnn import ProteinMPNN as _ProteinMPNN
 from mpnn.model.layers.message_passing import cat_neighbors_nodes, gather_nodes
 from mpnn.utils.weights import load_legacy_weights
-from foundry.inference_engines.checkpoint_registry import REGISTERED_CHECKPOINTS
+
+
+@contextmanager
+def _foundry_debug_env():
+    original_debug = os.environ.get("DEBUG")
+    os.environ["DEBUG"] = "false"
+    try:
+        yield
+    finally:
+        if original_debug is None:
+            os.environ.pop("DEBUG", None)
+        else:
+            os.environ["DEBUG"] = original_debug
+
+
+with _foundry_debug_env():
+    from foundry.inference_engines.checkpoint_registry import REGISTERED_CHECKPOINTS
 
 
 class _BlockUNKLogitFormatter(LogitFormatter):
@@ -97,10 +115,11 @@ class ProteinMPNN(GenerativeModelWithEmbedding):
         checkpoint_info = REGISTERED_CHECKPOINTS[checkpoint]
         checkpoint_path = checkpoint_info.get_default_path()
         if not checkpoint_path.exists():
-            from foundry_cli.download_checkpoints import install_model
-            from foundry.inference_engines.checkpoint_registry import (
-                get_default_checkpoint_dirs,
-            )
+            with _foundry_debug_env():
+                from foundry_cli.download_checkpoints import install_model
+                from foundry.inference_engines.checkpoint_registry import (
+                    get_default_checkpoint_dirs,
+                )
 
             install_model(checkpoint, get_default_checkpoint_dirs()[0])
             checkpoint_path = checkpoint_info.get_default_path()

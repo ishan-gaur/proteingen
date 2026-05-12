@@ -9,9 +9,11 @@ import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
+from torch.nn import functional as F
 from tqdm import tqdm
 
 from ..modeling.generative_modeling import GenerativeModel
+from ..data import ProteinDatasetBatch
 
 matplotlib.use("Agg")
 
@@ -235,6 +237,58 @@ def compute_log_prob_trajectory(
         avg_log_probs[:, t_idx] = seq_avg
 
     return LogProbTrajectory(time_points=time_points, avg_log_probs=avg_log_probs)
+
+
+def compute_avg_marginal_log_likelihood(model: GenerativeModel, batch: ProteinDatasetBatch, mask_only: bool = False, all_pos: bool = False, truncate_below: Optional[float] = -100):
+    """
+    If all_pos is True, all positions that are not special tokens are taken into account even if they haven't been changed
+    """
+    input_ids = batch.input_ids
+    target_ids = batch.target_ids
+    logits_SPA = model.format_raw_to_logits(model.forward(input_ids), input_ids)
+    target_ids_ohe_SPA = F.one_hot(target_ids, logits_SPA.size(2)).float()
+    n_pos = logits_SPA.size(0) * logits_SPA.size(1)
+    n_tok = logits_SPA.size(2)
+    logits_SPA = (logits_SPA + logits_SPA.max(dim=2, keepdim=True).values).nan_to_num_()
+    ll_SP = (target_ids_ohe_SPA * logits_SPA).nan_to_num_().sum(dim=2) - torch.logsumexp(logits_SPA, dim=2)
+    ll_SP = ll_SP.clip(min=truncate_below)
+    if all_pos:
+        return ll_SP.mean(dim=1)
+    elif mask_only:
+        pos_SP = input_ids == model.tokenizer.mask_token_id
+    else:
+        pos_SP = input_ids != target_ids
+    ll_SP[~pos_SP] = 0.0
+    ll_S = ll_SP.sum(dim=1) / pos_SP.sum(dim=1)
+    return ll_S
+    
+
+def plot_timebin_avg_marginal_log_likelihood(log_like_S: torch.tensor, times_S: torch.tensor, n_time_bins: int, output_path: str | Path):
+    boundaries = torch.arange(n_time_bins + 2) / n_time_bins
+    bins_S = torch.bucketize(
+        times_S, boundaries=boundaries, right=True
+    )  # 0.0 maps to 0, 1.0 maps to n_time_bins + 1
+    bin_quantiles_BQ = []
+    for bin in range(n_time_bins + 1):
+        bin_matches = bins_S == bin
+        if bin_matches.sum() == 0:
+            bin_quantiles_BQ.append(torch.full((3,), float("NaN")))
+            continue
+        bin_quantiles_BQ.append(
+            torch.quantile(log_like_S[bin_matches], torch.tensor([0.25, 0.50, 0.75]))
+        )
+    bin_quantiles_BQ = torch.stack(bin_quantiles_BQ)
+    # [ ] plot of the lls split over a certain number of time intervals
+    plt.plot(boundaries[:-1], bin_quantiles_BQ[:, 1], label="Median Marginal Log-Likelihood")
+    plt.fill_between(
+        boundaries[:-1],
+        bin_quantiles_BQ[:, 0],
+        bin_quantiles_BQ[:, 2],
+        alpha=0.2,
+        label="Interquartile Range",
+    )
+    plt.savefig(output_path)
+    return plt.gcf()
 
 
 def plot_log_prob_trajectories(

@@ -1,14 +1,29 @@
 """Tests for ProteinMPNN wrapper (GenerativeModelWithEmbedding)."""
 
+import os
 import torch
 import torch.utils.checkpoint
 import numpy as np
 import biotite.structure as bts
 import pytest
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
 from proteingen.modeling import ProteinMPNN
 from proteingen.data import load_pdb, PDBStructure
+
+
+@contextmanager
+def _foundry_debug_env():
+    original_debug = os.environ.get("DEBUG")
+    os.environ["DEBUG"] = "false"
+    try:
+        yield
+    finally:
+        if original_debug is None:
+            os.environ.pop("DEBUG", None)
+        else:
+            os.environ["DEBUG"] = original_debug
 
 
 # ── Fixtures ──────────────────────────────────────────────────────────────
@@ -376,7 +391,9 @@ def test_design_chains(model):
 def test_soluble_mpnn():
     """SolubleMPNN checkpoint loads and runs."""
     from pathlib import Path
-    from foundry.inference_engines.checkpoint_registry import REGISTERED_CHECKPOINTS
+
+    with _foundry_debug_env():
+        from foundry.inference_engines.checkpoint_registry import REGISTERED_CHECKPOINTS
 
     ckpt_path = Path(str(REGISTERED_CHECKPOINTS["solublempnn"].get_default_path()))
     if not ckpt_path.exists():

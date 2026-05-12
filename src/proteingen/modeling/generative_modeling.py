@@ -409,90 +409,105 @@ class MaskedModelLogitFormatter(nn.Module, LogitFormatter):
         return logits_SPT.float() + output_mask_SPTo
 
 
-class MPNNTokenizer:
-    """Tokenizer using ProteinMPNN's amino acid vocabulary.
+class UniformWithMasksLogitFormatter(nn.Module, LogitFormatter):
+    """Enforces output constraints for any amino acids and mask tokens to only allow
+    amino acid logits. All other special tokens map to themselves.
 
-    Maps single-letter amino acid sequences to/from PMPNN token indices.
-    Default vocabulary: 20 standard amino acids + UNK (X), indexed 0-20.
-    Optionally appends a ``<mask>`` token as an extra ID for guidance setups
-    that need explicit mask semantics at the tokenizer level.
+    Builds a static mask matrix of shape (Ti, To) that defines which output tokens
+    are valid for each input token. In forward, input token ids directly index into
+    this matrix to select the per-position mask, which is then added to the raw
+    logits before log_softmax.
 
-    Follows HuggingFace tokenizer conventions:
-        - encode(sequence) -> list[int]
-        - decode(token_ids) -> str
-        - __call__(sequences) -> dict with 'input_ids' tensor
-        - vocab_size property
+    Constraints:
+        - Special tokens (CLS, EOS, PAD, etc.) can only predict themselves.
+        - The mask token can predict any non-special token (but not itself).
+        - All amino acids can predict other amino acids
+
+    output_dim may exceed vocab_size when model designers pad the output space
+    for memory alignment (e.g. ESM's 33-token vocab mapped to 64-dim output).
+
+    Tensor index conventions:
+        Ti: input token index — rows of the mask matrix, size = vocab_size
+        To: output token index — columns of the mask matrix, size = output_dim
+        S:  batch (sequence) index
+        P:  position index within a sequence
+        T:  token/vocab dimension in logits (same axis as To)
     """
 
+    # Standard amino acid one-letter codes (canonical 20).
+    STANDARD_AAS = set("ACDEFGHIKLMNPQRSTVWY")
+
+    # TODO[pi] move the init to be a "from_hf_tokenizer" method and make the actual init general like we discussed
     def __init__(
         self,
-        include_mask_token: bool = False,
-        mask_token: str = "<mask>",
+        tokenizer: PreTrainedTokenizerBase,
+        output_dim: Optional[int] = None,
+        canonical_only: bool = True,
     ):
-        from atomworks.constants import DICT_THREE_TO_ONE, UNKNOWN_AA
-        from mpnn.transforms.feature_aggregation.token_encodings import (
-            MPNN_TOKEN_ENCODING,
+
+        # nn.Module.__init__(self)
+        super().__init__()
+        self.tokenizer = tokenizer
+        if output_dim is None:
+            self.output_dim = self.tokenizer.vocab_size
+        else:
+            self.output_dim = output_dim
+        assert self.output_dim >= self.tokenizer.vocab_size, (
+            "Outputs can't include all tokens!! Output dim is less than the tokenizer vocab size"
+        )  # TODO: add support for if output tokens are a subset of the tokenizer--maybe when create the constructor for non HF-tokenizer
+
+        # Construct valid output mask: 0.0 = pass through, -inf = block
+        PASS_THROUGH, BLOCK_OUT = 0.0, float("-inf")
+
+        valid_output_mask_TiTo = torch.full(
+            (self.tokenizer.vocab_size, self.output_dim), BLOCK_OUT, dtype=torch.float32
         )
 
-        three_to_idx = MPNN_TOKEN_ENCODING.token_to_idx
+        # All tokens map to themselves
+        for idx in self.tokenizer.vocab.values():
+            valid_output_mask_TiTo[idx, idx] = PASS_THROUGH
+        mask_token_idx = self.tokenizer.mask_token_id
 
-        # Build one-letter <-> index mappings
-        self._one_to_idx: dict[str, int] = {}
-        self._idx_to_one: dict[int, str] = {}
-        for three_letter, idx in three_to_idx.items():
-            one_letter = DICT_THREE_TO_ONE.get(
-                str(three_letter), DICT_THREE_TO_ONE[UNKNOWN_AA]
+        # Except for mask an amino acids which maps to amino acids
+        valid_output_mask_TiTo[mask_token_idx, mask_token_idx] = BLOCK_OUT
+        special_ids = set(self.tokenizer.added_tokens_decoder.keys())
+        if canonical_only:
+            # Only allow standard amino acid transitions
+            idx_to_tok = {idx: tok for tok, idx in self.tokenizer.vocab.items()}
+            canonical_ids = {
+                idx
+                for idx in range(self.tokenizer.vocab_size)
+                if idx not in special_ids
+                and idx_to_tok.get(idx, "") in self.STANDARD_AAS
+            }
+            # Fall back to all non-special if vocab has no standard AAs
+            # (e.g. BERT word-piece tokenizer)
+            valid_mask_outputs = canonical_ids if canonical_ids else (
+                set(range(self.tokenizer.vocab_size)) - special_ids
             )
-            self._one_to_idx[one_letter] = int(idx)
-            self._idx_to_one[int(idx)] = one_letter
+        else:
+            valid_outputs = set(range(self.tokenizer.vocab_size)) - special_ids
 
-        self.unk_token = "X"
-        self.unk_token_id = self._one_to_idx[self.unk_token]
-        self._vocab_size = len(three_to_idx)
+        for idx_i in (list(valid_mask_outputs) + mask_token_idx):
+            for idx_j in valid_mask_outputs:
+                valid_output_mask_TiTo[idx_i, idx_j] = PASS_THROUGH
 
-        self.mask_token = None
-        self.mask_token_id = None
-        if include_mask_token:
-            if mask_token in self._one_to_idx:
-                raise ValueError(
-                    f"mask_token {mask_token!r} already exists in PMPNN vocabulary"
-                )
-            self.mask_token = mask_token
-            self.mask_token_id = self._vocab_size
-            self._one_to_idx[mask_token] = self.mask_token_id
-            self._idx_to_one[self.mask_token_id] = mask_token
-            self._vocab_size += 1
+        self.register_buffer("valid_output_mask_TiTo", valid_output_mask_TiTo)
 
-        # HF-compatible attributes for interop with guidance/tokenizer utilities.
-        self.cls_token_id = None
-        self.eos_token_id = None
-        self.pad_token_id = None
-        self.added_tokens_decoder: dict[int, str] = {}  # no special tokens
+    def forward(self, logits_SPT: torch.Tensor, seq_SP: torch.LongTensor):
+        """Apply per-position output constraints to raw logits.
 
-    @property
-    def vocab_size(self) -> int:
-        return self._vocab_size
+        Indexes the mask matrix by input token ids to select the constraint
+        row for each position, then adds it to the logits. Positions with
+        special tokens will have -inf at all output indices except their own;
+        mask positions will have 0.0 at all non-special outputs.
 
-    @property
-    def vocab(self) -> dict[str, int]:
-        """Token-to-index mapping, compatible with HF tokenizer interface."""
-        return dict(self._one_to_idx)
+        Args:
+            logits_SPT: Raw model logits, shape (S, P, T).
+            seq_SP: Input token ids, shape (S, P).
 
-    def encode(self, sequence: str) -> list[int]:
-        """Convert a single-letter AA sequence to token indices."""
-        return [self._one_to_idx.get(aa, self.unk_token_id) for aa in sequence]
-
-    def decode(self, token_ids: list[int] | torch.Tensor) -> str:
-        """Convert token indices back to a single-letter AA sequence."""
-        if isinstance(token_ids, torch.Tensor):
-            token_ids = token_ids.tolist()
-        return "".join(self._idx_to_one.get(idx, self.unk_token) for idx in token_ids)
-
-    def __call__(self, sequences: str | list[str]) -> dict[str, torch.Tensor]:
-        """Tokenize one or more sequences, returning a dict with 'input_ids' tensor."""
-        if isinstance(sequences, str):
-            sequences = [sequences]
-        input_ids = torch.tensor(
-            [self.encode(seq) for seq in sequences], dtype=torch.long
-        )
-        return {"input_ids": input_ids}
+        Returns:
+            Constrained logits as float32, shape (S, P, To).
+        """
+        output_mask_SPTo = self.valid_output_mask_TiTo[seq_SP]
+        return logits_SPT.float() + output_mask_SPTo

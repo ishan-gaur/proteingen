@@ -22,6 +22,8 @@ from proteingen.modeling.models import (
     ESMForgeAPI,
     Frame2seq,
     Frame2seqConditioning,
+    MPNNTokenizer,
+    MegaScaleStabilityPredictor
 )
 
 __all__ = [
@@ -33,6 +35,9 @@ __all__ = [
     "DPLM2Tokenizer",
     "Frame2seq",
     "Frame2seqConditioning",
+    "MPNNTokenizer",
+    "ProteinMPNN",
+    "MegaScaleStabilityPredictor",
 ]
 
 # Optional model classes

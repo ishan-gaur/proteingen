@@ -1,32 +1,26 @@
 """Dataset and noise utilities for training generative and predictive protein models."""
 
-from __future__ import annotations
-
 import random
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, List, Dict, Optional
+from dataclasses import dataclass
 
 import torch
 from torch.utils.data import Dataset
 
-
-# ── Type aliases ─────────────────────────────────────────────────────────────
-
-# (input_ids_1D, t) -> noised_input_ids_1D
-NoiseFn = Callable[[torch.LongTensor, float], torch.LongTensor]
-
-# () -> float in [0, 1]
-TimeSampler = Callable[[], float]
+from transformers import PreTrainedTokenizerBase
 
 
 # ── Noise functions ──────────────────────────────────────────────────────────
 
+# (input_ids_1D, t) -> noised_input_ids_1D
+NoiseFn = Callable[[torch.LongTensor, float], torch.LongTensor]
 
-def uniform_mask_noise(tokenizer: Any) -> NoiseFn:
-    """Mask non-special positions independently with probability (1 - t).
 
+def get_mask_noise_fn(tokenizer: PreTrainedTokenizerBase) -> NoiseFn:
+    """
     At t=1 nothing is masked; at t=0 everything maskable is masked.
     Uses ``tokenizer.all_special_ids`` to determine which positions to leave alone
-    (CLS, EOS, PAD, MASK, etc.), so the logic is tokenizer-agnostic.
+    (CLS, EOS, PAD, MASK, etc.).
     """
     mask_id = tokenizer.vocab["<mask>"]
     special = torch.tensor(tokenizer.all_special_ids)
@@ -41,9 +35,50 @@ def uniform_mask_noise(tokenizer: Any) -> NoiseFn:
     return noise
 
 
+def get_uniform_noise_fn(tokenizer: PreTrainedTokenizerBase) -> NoiseFn:
+    """Mutate non-special positions independently to a uniformly sampled non-special token.
+
+    At t=1 nothing is mutated; at t=0 everything mutatable is resampled.
+    Uses ``tokenizer.all_special_ids`` to determine which positions to leave alone
+    (CLS, EOS, PAD, MASK, etc.).
+    """
+    special = torch.tensor(tokenizer.all_special_ids)
+
+    # prepare a vector with uniform probs for each token to be used later for
+    # sampling mutations
+    uniform_probs = torch.arange(tokenizer.vocab_size).float()
+    special_toks = torch.isin(uniform_probs, special)
+    uniform_probs[special_toks] = 0.0
+    uniform_probs[~special_toks] = 1.0
+    uniform_probs /= uniform_probs.sum()
+
+    def noise(input_ids: torch.LongTensor, t: float) -> torch.LongTensor:
+        mutatable = ~torch.isin(input_ids, special)
+        to_resample = mutatable & (torch.rand(input_ids.shape) > t)
+        out = input_ids.clone()
+        # probs = uniform_probs.repeat(
+        #     list(out.shape) + [1]
+        # )  # one copy of the vector for each position
+        n_resample = to_resample.sum()
+        if n_resample == 0:
+            return out
+        out[to_resample] = torch.multinomial(
+            uniform_probs, to_resample.sum(), replacement=True
+        )
+        return out
+
+    return noise
+
+
 def no_noise(input_ids: torch.LongTensor, t: float) -> torch.LongTensor:
     """Identity noise function — returns input unchanged."""
     return input_ids
+
+
+# ── Time Samplers ──────────────────────────────────────────────────────────
+
+# () -> float in [0, 1]
+TimeSampler = Callable[[], float]
 
 
 def fully_unmasked() -> float:
@@ -57,6 +92,28 @@ def uniform_time() -> float:
 
 
 # ── Dataset ──────────────────────────────────────────────────────────────────
+
+@dataclass
+class ProteinDatasetBatch:
+    input_ids: torch.tensor
+    times: torch.tensor
+    target_ids: Optional[torch.tensor]
+    observations: Optional[Dict[str, torch.tensor]]
+    labels: Optional[torch.tensor]
+
+    def to(self, device: Optional[torch.device], dtype: Optional[torch.dtype]):
+        if device is not None:
+            self.input_ids = self.input_ids.to(device)
+            self.times = self.times.to(device)
+            self.target_ids = self.target_ids.to(device) if self.target_ids is not None else None
+            self.observations = {k: v.to(device) for k, v in self.observations.items()} if self.observations is not None else None
+            self.labels = self.labels.to(device) if self.labels is not None else None
+        if dtype is not None:
+            # input/target_ids should always be longs so we leave them be
+            self.times = self.times.to(dtype)
+            self.observations = {k: v.to(dtype) for k, v in self.observations.items()} if self.observations is not None else None
+            self.labels = self.labels.to(dtype) if self.labels is not None else None
+        return self
 
 
 class ProteinDataset(Dataset):
@@ -80,6 +137,7 @@ class ProteinDataset(Dataset):
         observations: Optional[dict[str, list[Any]]] = None,
         labels: Optional[torch.Tensor] = None,
     ):
+        super().__init__()
         self.sequences = sequences
         self.observations = observations or {}
         self.labels = labels
@@ -142,9 +200,12 @@ class ProteinDataset(Dataset):
             input_ids = encoded["input_ids"]
 
             # Noise each sequence independently
+            times = []
             for i in range(input_ids.size(0)):
                 t = time_sampler()
+                times.append(t)
                 input_ids[i] = noise_fn(input_ids[i], t)
+            times = torch.tensor(times)
 
             # Preprocess observations (batched)
             observations: dict[str, Any] = {}
@@ -168,12 +229,13 @@ class ProteinDataset(Dataset):
             if "labels" in items[0]:
                 labels = torch.stack([item["labels"] for item in items])
 
-            return {
-                "input_ids": input_ids,
-                "target_ids": target_ids,
-                "observations": observations,
-                "labels": labels,
-            }
+            return ProteinDatasetBatch(
+                input_ids=input_ids,
+                times=times,
+                target_ids=target_ids,
+                observations=observations,
+                labels=labels,
+            )
 
         return collate_fn
 

@@ -434,7 +434,7 @@ class PreTrainedStabilityPredictor(PredictiveModel):
     def __init__(
         self, ckpt_path, vocab_size=21, device="cuda", one_hot_encode_input=False
     ):
-        from ...generative_modeling import MPNNTokenizer
+        from ..mpnn.tokenizer import MPNNTokenizer
 
         tokenizer = MPNNTokenizer(include_mask_token=True)
         super().__init__(tokenizer=tokenizer)

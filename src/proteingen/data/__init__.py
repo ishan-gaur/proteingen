@@ -2,9 +2,11 @@
 
 from .data import (
     ProteinDataset,
+    ProteinDatasetBatch,
     NoiseFn,
     TimeSampler,
-    uniform_mask_noise,
+    get_uniform_noise_fn,
+    get_mask_noise_fn,
     no_noise,
     fully_unmasked,
     uniform_time,
@@ -21,9 +23,11 @@ from .folding import (
 
 __all__ = [
     "ProteinDataset",
+    "ProteinDatasetBatch",
     "NoiseFn",
     "TimeSampler",
-    "uniform_mask_noise",
+    "get_uniform_noise_fn",
+    "get_mask_noise_fn",
     "no_noise",
     "fully_unmasked",
     "uniform_time",
