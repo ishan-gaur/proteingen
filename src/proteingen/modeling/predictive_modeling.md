@@ -116,6 +116,16 @@ Standalone functions for converting raw predictions to `(B, 2)` binary logits. C
 - Forward: flatten `(S, P, T)` → `(S, P*T)` → MLP layers → `(S, output_dim)`
 - User implements `format_raw_to_logits` using binary logit functions
 
+## OneHotFeatureProjection
+
+`OneHotFeatureProjection(nn.Module)` — frozen projection from full-sequence OHE to selected flat OHE features.
+
+- Takes `sequence_length`, `vocab_size`, and parallel `feature_positions` / `feature_token_ids`
+- Forward: `(S, P, T)` full OHE → `(S, F)` selected position/token features
+- Registers the dense projection matrix as a buffer, not a parameter; the layer is non-trainable but remains differentiable with respect to its OHE input
+- `from_positions(sequence_length, vocab_size, positions, token_ids=None)` builds a position-major projection over all requested token states
+- Useful for predictors that receive full-sequence OHE from `PredictiveModel`, but should fit or guide using only designed positions/states before constructing downstream linear or pairwise features
+
 ## EmbeddingMLP
 
 `EmbeddingMLP(PredictiveModel, ABC)` — differentiable embedding lookup → MLP.
@@ -151,4 +161,4 @@ Post-construction method that initializes embeddings from PCA of a pretrained mo
 ## Testing Notes
 
 - Mock tokenizer for tests: `SimpleNamespace(vocab_size=N, pad_token_id=M)`
-- Exports from `proteingen.__init__`: `OneHotMLP`, `EmbeddingMLP`, `PairwiseLinearModel` (not `pca_embed_init`)
+- Exports from `proteingen.modeling`: `OneHotMLP`, `OneHotFeatureProjection`, `EmbeddingMLP`, `PairwiseLinearModel`, `pca_embed_init`
