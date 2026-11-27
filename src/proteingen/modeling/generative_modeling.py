@@ -420,7 +420,7 @@ class MPNNTokenizer:
     Follows HuggingFace tokenizer conventions:
         - encode(sequence) -> list[int]
         - decode(token_ids) -> str
-        - __call__(sequences) -> dict with 'input_ids' tensor
+        - __call__(sequences, padding=False, return_tensors="pt") returns token IDs and an attention mask
         - vocab_size property
     """
 
@@ -466,7 +466,7 @@ class MPNNTokenizer:
         # HF-compatible attributes for interop with guidance/tokenizer utilities.
         self.cls_token_id = None
         self.eos_token_id = None
-        self.pad_token_id = None
+        self.pad_token_id = self.mask_token_id
         self.added_tokens_decoder: dict[int, str] = {}  # no special tokens
 
     @property
@@ -488,11 +488,34 @@ class MPNNTokenizer:
             token_ids = token_ids.tolist()
         return "".join(self._idx_to_one.get(idx, self.unk_token) for idx in token_ids)
 
-    def __call__(self, sequences: str | list[str]) -> dict[str, torch.Tensor]:
-        """Tokenize one or more sequences, returning a dict with 'input_ids' tensor."""
+    def __call__(
+        self,
+        sequences: str | list[str],
+        padding: bool = False,
+        return_tensors: str = "pt",
+    ) -> dict[str, torch.Tensor]:
+        """Right-pad to the longest sequence when requested. S: batch, P: length."""
+        if return_tensors != "pt":
+            raise ValueError("MPNNTokenizer returns PyTorch tensors; use return_tensors='pt'")
         if isinstance(sequences, str):
             sequences = [sequences]
-        input_ids = torch.tensor(
-            [self.encode(seq) for seq in sequences], dtype=torch.long
-        )
-        return {"input_ids": input_ids}
+        encoded = [self.encode(seq) for seq in sequences]
+        width = max(map(len, encoded), default=0)
+        if any(len(ids) != width for ids in encoded):
+            if not padding:
+                raise ValueError("Unequal sequence lengths require padding=True")
+            if self.pad_token_id is None:
+                raise ValueError(
+                    "This tokenizer has no padding token. "
+                    "Construct it with MPNNTokenizer(include_mask_token=True) "
+                    "to pad unequal sequences."
+                )
+
+        input_ids = torch.full(
+            (len(encoded), width), self.pad_token_id or 0, dtype=torch.long
+        )  # [S, P] encoded residues followed by right padding
+        attention_mask = torch.zeros_like(input_ids)  # [S, P] one per input residue
+        for row, ids in enumerate(encoded):
+            input_ids[row, :len(ids)] = torch.tensor(ids, dtype=torch.long)
+            attention_mask[row, :len(ids)] = 1
+        return {"input_ids": input_ids, "attention_mask": attention_mask}

@@ -7,7 +7,9 @@ import biotite.structure as bts
 import pytest
 import urllib.request
 from pathlib import Path
+from proteingen.eval import compute_decoding_log_prob_trajectory
 from proteingen.modeling import ProteinMPNN
+from proteingen.modeling.generative_modeling import MPNNTokenizer
 from proteingen.data import load_pdb, PDBStructure
 
 
@@ -113,7 +115,7 @@ def test_tokenizer(model):
     tok = model.tokenizer
     assert tok.cls_token_id is None
     assert tok.eos_token_id is None
-    assert tok.pad_token_id is None
+    assert tok.pad_token_id == tok.mask_token_id
 
     encoded = tok.encode("ACDEF")
     assert len(encoded) == 5
@@ -123,6 +125,23 @@ def test_tokenizer(model):
     # Mask token
     assert "<mask>" in tok.vocab
     assert tok.vocab["<mask>"] == 21
+
+
+def test_tokenizer_padding(model):
+    tok = model.tokenizer
+    batch = tok(["ACD", "GH"], padding=True, return_tensors="pt")
+    assert batch["input_ids"].tolist() == [
+        tok.encode("ACD"), tok.encode("GH") + [tok.mask_token_id]
+    ]
+    assert batch["attention_mask"].tolist() == [[1, 1, 1], [1, 1, 0]]
+    with pytest.raises(ValueError, match="padding=True"):
+        tok(["ACD", "GH"])
+
+
+def test_padding_without_pad_token_identifies_constructor():
+    tokenizer = MPNNTokenizer()
+    with pytest.raises(ValueError, match=r"MPNNTokenizer\(include_mask_token=True\)"):
+        tokenizer(["ACD", "GH"], padding=True)
 
 
 def test_save_args(model):
@@ -192,6 +211,31 @@ def test_get_log_probs(conditioned_model):
     probs = torch.exp(log_probs)
     sums = probs.sum(dim=-1)
     assert torch.allclose(sums, torch.ones_like(sums), atol=1e-4)
+
+
+@torch.inference_mode()
+def test_teacher_forced_trajectory_matches_manual_reveals(conditioned_model):
+    model, _ = conditioned_model
+    model.eval()
+    # Score a mixed sequence on the fixture's 20-residue backbone.
+    sequence = "ACDEFGHIKLMNPQRSTVWY"
+    order = torch.randperm(len(sequence), generator=torch.Generator().manual_seed(7))
+    trajectory = compute_decoding_log_prob_trajectory(
+        [sequence], model, orders=[order], batch_size=3
+    )
+
+    native = model.tokenizer(sequence)["input_ids"].to(model.device)  # [1, P] token IDs
+    state = torch.full_like(native, model.tokenizer.mask_token_id)  # [1, P] masked input
+    expected = []
+    for pos in order.tolist():
+        log_probs = model.get_log_probs(state)  # [1, P, T] before revealing pos
+        expected.append(log_probs[0, pos, native[0, pos]].item())
+        state[0, pos] = native[0, pos]
+
+    torch.testing.assert_close(
+        trajectory["decoded_position_log_probs"][0], torch.tensor(expected),
+        rtol=1e-5, atol=1e-5,
+    )
 
 
 def test_log_probs_with_mask_tokens(conditioned_model):

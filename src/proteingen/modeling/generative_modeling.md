@@ -105,7 +105,7 @@ Wraps ProteinMPNN's amino acid vocabulary. HF-compatible interface.
 - Default: 20 standard AAs + UNK(X), indexed 0–20
 - `include_mask_token=True` appends `<mask>` at idx 21 (for guidance setups needing explicit mask)
 - `.vocab` returns `dict[str, int]` — same interface as HF tokenizers, used by `pca_embed_init` for cross-tokenizer mapping
-- No `cls_token_id`, `eos_token_id`, or `pad_token_id` (all `None`)
+- `cls_token_id` and `eos_token_id` are `None`. The masked adapter reuses the mask ID for right padding. Calling it with `padding=True, return_tensors="pt"` returns token IDs and an attention mask with zeros in padded slots.
 
 ## LoRA
 
