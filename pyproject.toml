@@ -24,6 +24,7 @@ dependencies = [
     "rc-foundry>=0.1.11",
     "mkdocs-liveedit",
     "frame2seq>=0.0.8",
+    "torch-geometric==2.6.1",
 ]
 
 [project.optional-dependencies]

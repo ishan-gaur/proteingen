@@ -6,6 +6,7 @@
 |-------|-------|--------|-------------|--------|
 | [ProteinMPNN](proteinmpnn.md) | `proteingen.models.ProteinMPNN` | [Foundry](https://github.com/dauparas/ProteinMPNN) (via `rc-foundry[all]`) | Structure (required) | `(B, L, 22)` logits |
 | LigandMPNN | *coming soon* | [dauparas/LigandMPNN](https://github.com/dauparas/LigandMPNN) | Structure + ligands | Sequence logits |
+| [ESM-IF1](esmif.md) | `proteingen.models.ESMIF1` | [fair-esm](https://github.com/facebookresearch/esm) | Protein backbone | Per-residue autoregressive logits |
 | [ESMC](esmc.md) (300m/600m) | `proteingen.models.ESMC` | [EvolutionaryScale/esm](https://github.com/evolutionaryscale/esm) | None (masked LM) | `(B, L, 64)` logits |
 | [ESM3](esm3.md) | `proteingen.models.ESM3` | [EvolutionaryScale/esm](https://github.com/evolutionaryscale/esm) | Structure (atom37 coords) | `(B, L, 64)` logits |
 | [ESM Forge API](esm-forge-api.md) | `proteingen.models.ESMForgeAPI` | [EvolutionaryScale Forge](https://forge.evolutionaryscale.ai) | Structure (ESM3 only) | `(B, L, 64)` logits |

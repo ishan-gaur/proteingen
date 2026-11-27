@@ -90,6 +90,7 @@ nav:
     - ESM3: models/esm3.md
     - DPLM-2: models/dplm2.md
     - ProGen3: models/progen3.md
+    - ESM-IF1: models/esmif.md
     - Frame2seq: models/frame2seq.md
     - ESM Forge API: models/esm-forge-api.md
     - ProteinMPNN: models/proteinmpnn.md

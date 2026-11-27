@@ -14,6 +14,8 @@ import sys
 from importlib import import_module
 
 from proteingen.modeling.models import (
+    ESMIF1,
+    ESMIF1Conditioning,
     DPLM2,
     DPLM2Tokenizer,
     ESM3,
@@ -25,6 +27,8 @@ from proteingen.modeling.models import (
 )
 
 __all__ = [
+    "ESMIF1",
+    "ESMIF1Conditioning",
     "ESMC",
     "ESM3",
     "ESM3IF",
@@ -60,6 +64,7 @@ except ImportError:
 
 # Backward-compatible module aliases, e.g. "from proteingen.models import esmc"
 _MODULE_ALIASES = {
+    "esmif": "proteingen.modeling.models.esmif",
     "esm": "proteingen.modeling.models.esm",
     "esmc": "proteingen.modeling.models.esm.esmc",
     "esm3": "proteingen.modeling.models.esm.esm3",

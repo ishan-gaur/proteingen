@@ -104,7 +104,8 @@ def load_pdb(
 
     residue_starts = bts.get_residue_starts(atom_array)
     chain_ids = atom_array.chain_id[residue_starts]  # (L,) str
-    sequence = bts.to_sequence(atom_array)[0][0]
+    chain_sequences, _ = bts.to_sequence(atom_array)
+    sequence = "".join(str(seq) for seq in chain_sequences)
 
     return PDBStructure(
         atom_array=atom_array,

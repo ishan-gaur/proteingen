@@ -30,6 +30,8 @@ from .guide import (
     DEG,
 )
 from .models import (
+    ESMIF1,
+    ESMIF1Conditioning,
     ESMC,
     ESM3,
     ESM3IF,
@@ -62,6 +64,8 @@ __all__ = [
     "LinearGuidanceProjection",
     "TAG",
     "DEG",
+    "ESMIF1",
+    "ESMIF1Conditioning",
     "ESMC",
     "ESM3",
     "ESM3IF",

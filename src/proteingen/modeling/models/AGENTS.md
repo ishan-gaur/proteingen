@@ -6,6 +6,7 @@ Concrete model implementations that subclass the core abstractions.
 
 Each model lives in its own directory with a dedicated `.md`:
 
+- [esmif/esmif.md](esmif/esmif.md) — ESM-IF1 structure-conditioned autoregressive decoder
 - [esm/esm.md](esm/esm.md) — ESMC, ESM3 (GenerativeModelWithEmbedding subclasses); ESM3IF deprecated (thin subclass of ESM3)
 - [dplm2/dplm2.md](dplm2/dplm2.md) — DPLM-2 discrete diffusion protein language model (GenerativeModelWithEmbedding subclass)
 - [mpnn/mpnn.md](mpnn/mpnn.md) — ProteinMPNN structure-conditioned sequence design (GenerativeModelWithEmbedding subclass, via `rc-foundry[all]`)
