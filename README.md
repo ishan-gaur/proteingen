@@ -9,6 +9,12 @@ Combines predictive models and generative models via Bayes' rule to sample seque
 
 > **CAUTION**: Under active development. Core abstractions (`ProbabilityModel`, `GenerativeModel`, `PredictiveModel`) are stable. Guided sampling works end-to-end (see TrpB example). Some modules (`guide.py`, `sampling.py`) have stale imports — fixing in progress.
 
+## License
+
+This revision of ProteinGen is available under the [PolyForm Noncommercial License 1.0.0](LICENSE). For commercial use outside its permissions, contact the maintainer at ishang@berkeley.edu about a separate license.
+
+ProteinGen code distributed under MIT, including [commit `985c7cd`](https://github.com/ishan-gaur/proteingen/blob/985c7cd3e0bc62ee8ac03785c4bc25814b738c33/LICENSE), remains available under those terms. Third-party code, model weights, and datasets are subject to their respective terms.
+
 ## Install
 
 ```bash

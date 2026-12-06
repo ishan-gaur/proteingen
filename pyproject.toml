@@ -3,6 +3,8 @@ name = "proteingen"
 version = "0.1.0"
 description = "Everything you need for training, sampling from, and guiding discrete sequence models in research. We support using them as part of discrete flow matching, discrete diffusion, any-order autoregressive, or masked language models. You can also do basic training and sampling for both conditional and unconditional models."
 readme = "README.md"
+license = "PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE"]
 authors = [
     { name = "Ishan Gaur", email = "ishang@berkeley.edu" }
 ]
