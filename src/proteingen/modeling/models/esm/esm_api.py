@@ -51,7 +51,7 @@ class ESMForgeAPI(GenerativeModel):
         self,
         model_name: str,
         token: str,
-        url: str = "https://forge.evolutionaryscale.ai",
+        url: str = "https://biohub.ai",
     ):
         tokenizer = EsmSequenceTokenizer()
         logit_formatter = MaskedModelLogitFormatter(tokenizer, self.OUTPUT_DIM)
