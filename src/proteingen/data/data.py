@@ -57,9 +57,6 @@ def get_uniform_noise_fn(tokenizer: PreTrainedTokenizerBase) -> NoiseFn:
         mutatable = ~torch.isin(input_ids, special)
         to_resample = mutatable & (torch.rand(input_ids.shape) > t)
         out = input_ids.clone()
-        # probs = uniform_probs.repeat(
-        #     list(out.shape) + [1]
-        # )  # one copy of the vector for each position
         n_resample = to_resample.sum()
         if n_resample == 0:
             return out

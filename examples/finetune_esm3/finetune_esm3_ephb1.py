@@ -235,8 +235,9 @@ def main():
         t0 = time.time()
 
         for batch_idx, batch in enumerate(loader):
-            input_ids = batch["input_ids"].to(device)
-            target_ids = batch["target_ids"].to(device)
+            batch = batch.to(device=device, dtype=None)
+            input_ids = batch.input_ids
+            target_ids = batch.target_ids
 
             with torch.amp.autocast(
                 device_type=device.type, dtype=amp_dtype, enabled=use_amp

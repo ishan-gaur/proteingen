@@ -185,10 +185,10 @@ class TestCollator:
         collate_fn = ds.collator(model, noise_fn=no_noise, time_sampler=fully_unmasked)
 
         batch = collate_fn([ds[0], ds[1]])
-        assert "input_ids" in batch
-        assert "target_ids" in batch
-        assert batch["input_ids"].shape[0] == 2
-        assert torch.equal(batch["input_ids"], batch["target_ids"])
+        assert batch.input_ids is not None
+        assert batch.target_ids is not None
+        assert batch.input_ids.shape[0] == 2
+        assert torch.equal(batch.input_ids, batch.target_ids)
 
     def test_collator_with_noise(self):
         ds = ProteinDataset(sequences=["ACDE", "ACDE"])
@@ -201,10 +201,10 @@ class TestCollator:
         batch = collate_fn([ds[0], ds[1]])
         # target_ids should be original
         # input_ids should have masked non-special positions
-        assert not torch.equal(batch["input_ids"], batch["target_ids"])
+        assert not torch.equal(batch.input_ids, batch.target_ids)
         # CLS and EOS should match
-        assert (batch["input_ids"][:, 0] == batch["target_ids"][:, 0]).all()
-        assert (batch["input_ids"][:, -1] == batch["target_ids"][:, -1]).all()
+        assert (batch.input_ids[:, 0] == batch.target_ids[:, 0]).all()
+        assert (batch.input_ids[:, -1] == batch.target_ids[:, -1]).all()
 
     def test_collator_with_labels(self):
         labels = torch.tensor([1.0, 2.0])
@@ -213,8 +213,8 @@ class TestCollator:
         collate_fn = ds.collator(model, noise_fn=no_noise, time_sampler=fully_unmasked)
 
         batch = collate_fn([ds[0], ds[1]])
-        assert batch["labels"] is not None
-        assert torch.equal(batch["labels"], labels)
+        assert batch.labels is not None
+        assert torch.equal(batch.labels, labels)
 
     def test_collator_no_labels_returns_none(self):
         ds = ProteinDataset(sequences=["ACDE", "FGHI"])
@@ -222,7 +222,7 @@ class TestCollator:
         collate_fn = ds.collator(model, noise_fn=no_noise, time_sampler=fully_unmasked)
 
         batch = collate_fn([ds[0], ds[1]])
-        assert batch["labels"] is None
+        assert batch.labels is None
 
     def test_collator_with_observations(self):
         coords = [torch.randn(4, 3), torch.randn(4, 3)]
@@ -234,8 +234,8 @@ class TestCollator:
         collate_fn = ds.collator(model, noise_fn=no_noise, time_sampler=fully_unmasked)
 
         batch = collate_fn([ds[0], ds[1]])
-        assert "coords" in batch["observations"]
-        assert batch["observations"]["coords"].shape == (2, 4, 3)
+        assert "coords" in batch.observations
+        assert batch.observations["coords"].shape == (2, 4, 3)
 
     def test_collator_rename_obs_keys(self):
         coords = [torch.randn(4, 3), torch.randn(4, 3)]
@@ -253,8 +253,8 @@ class TestCollator:
 
         batch = collate_fn([ds[0], ds[1]])
         # Should be renamed to model's key
-        assert "coords_RAX" in batch["observations"]
-        assert "coords" not in batch["observations"]
+        assert "coords_RAX" in batch.observations
+        assert "coords" not in batch.observations
 
     def test_collator_no_observations_empty_dict(self):
         ds = ProteinDataset(sequences=["ACDE"])
@@ -262,7 +262,7 @@ class TestCollator:
         collate_fn = ds.collator(model, noise_fn=no_noise, time_sampler=fully_unmasked)
 
         batch = collate_fn([ds[0]])
-        assert batch["observations"] == {}
+        assert batch.observations == {}
 
 
 # ── FASTA utilities ──────────────────────────────────────────────────────────
