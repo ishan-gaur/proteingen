@@ -166,7 +166,7 @@ class ProteinDataset(Dataset):
         noise_fn: NoiseFn,
         time_sampler: TimeSampler,
         rename_obs_keys: Optional[dict[str, str]] = None,
-    ) -> Callable[[list[dict[str, Any]]], dict[str, Any]]:
+    ) -> Callable[[list[dict[str, Any]]], ProteinDatasetBatch]:
         """Build a collate_fn that tokenizes, noises, and preprocesses per batch.
 
         Args:
@@ -181,15 +181,16 @@ class ProteinDataset(Dataset):
                 as model kwargs.
 
         Returns:
-            A collate_fn producing dicts with:
+            A collate_fn producing a ProteinDatasetBatch with:
                 - ``input_ids``:    ``(B, L)`` — tokenized, optionally noised
+                - ``times``:        ``(B,)`` — sampled noise times
                 - ``target_ids``:   ``(B, L)`` — tokenized original sequences
                 - ``observations``: dict ready for ``model.forward(**obs)``
                 - ``labels``:       ``(B, ...)`` or ``None``
         """
         tokenizer = model.tokenizer
 
-        def collate_fn(items: list[dict[str, Any]]) -> dict[str, Any]:
+        def collate_fn(items: list[dict[str, Any]]) -> ProteinDatasetBatch:
             sequences = [item["sequence"] for item in items]
 
             # Tokenize + pad to longest in batch

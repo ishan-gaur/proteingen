@@ -19,6 +19,13 @@ __all__ = [
 ]
 
 try:
+    from .lock_gp import LOCKGP as LOCKGP, LOCKGPTokenizer as LOCKGPTokenizer
+
+    __all__.extend(["LOCKGP", "LOCKGPTokenizer"])
+except ImportError:
+    pass
+
+try:
     from .progen3 import ProGen3
 
     __all__.append("ProGen3")

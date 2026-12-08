@@ -19,10 +19,9 @@ dependencies = [
     "mkdocs-material>=9.7.5",
     "mkdocstrings[python]>=1.0.3",
     "tmtools>=0.3.0",
-    "rc-foundry>=0.1.11",
+    "rc-foundry>=0.1.11,<1",
     "mkdocs-liveedit",
     "frame2seq>=0.0.8",
-    "python-language-server>=0.36.2",
     "esm>=3.2.3,<3.5",
 ]
 
@@ -30,6 +29,10 @@ dependencies = [
 pmpnn = ["rc-foundry[all]"]
 progen3 = ["progen3", "esm==3.2.3"]
 af3 = ["af3-server"]
+gp = [
+    "botorch==0.18.1",
+    "gpytorch==1.15.2",
+]
 
 [dependency-groups]
 dev = [

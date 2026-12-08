@@ -94,6 +94,7 @@ nav:
     - ESM Forge API: models/esm-forge-api.md
     - ProteinMPNN: models/proteinmpnn.md
     - StabilityPMPNN: models/stability-pmpnn.md
+    - LOCK-GP: models/lock-gp.md
   - Workflows:
     - Overview: workflows/index.md
     - Workflows:

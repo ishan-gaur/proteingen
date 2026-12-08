@@ -22,5 +22,6 @@
 | Model | Class | Source | Conditioning | Output |
 |-------|-------|--------|-------------|--------|
 | [StabilityPMPNN](stability-pmpnn.md) | `proteingen.models.rocklin_ddg.PreTrainedStabilityPredictor` | [ProteinGuide](https://arxiv.org/abs/2505.04823) (ProteinMPNN-based) | Structure (PDB → featurize) | Scalar stability logit |
+| [LOCK-GP](lock-gp.md) | `proteingen.modeling.LOCKGP` | [generatebio/lock_gp](https://github.com/generatebio/lock_gp) | Aligned sequence | Gaussian mean and variance; threshold probability |
 | METL | *coming soon* | [gelman-lab/METL](https://github.com/gelman-lab/METL) | Structure (biophysics-pretrained) | Fitness scalar |
 | Tranception | *coming soon* | [OATML-Markslab/Tranception](https://github.com/OATML-Markslab/Tranception) | MSA (retrieval-augmented) | Fitness scalar |

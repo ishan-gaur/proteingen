@@ -12,6 +12,7 @@ Each model lives in its own directory with a dedicated `.md`:
 - [frame2seq/frame2seq.md](frame2seq/frame2seq.md) — Frame2seq structure-conditioned inverse folding model (GenerativeModelWithEmbedding subclass, via `frame2seq`)
 - [progen3/progen3.md](progen3/progen3.md) — ProGen3 autoregressive protein language model (GenerativeModelWithEmbedding subclass, via `progen3` optional dep)
 - [rocklin_ddg/rocklin_ddg.md](rocklin_ddg/rocklin_ddg.md) — Stability predictor from Listgarten lab / ProteinGuide, trained on Rocklin Megascale dataset (PredictiveModel subclass)
+- [lock_gp/lock_gp.md](lock_gp/lock_gp.md) — exact BLOSUM50 LOCK-GP for aligned sequences (PredictiveModel subclass; optional `gp` extra)
 - `seki_tyrosine_kinase.py` — kinase fitness predictor (stale, needs updating — sets `self.input_dim` manually)
 - [utils.md](utils.md) — structure loading (`load_pdb`, `PDBStructure`) and encoding API for structure-conditioned models. **Read this when adding any structure-conditioned model.**
 

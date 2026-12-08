@@ -73,6 +73,13 @@ __all__ = [
 ]
 
 try:
+    from .models import LOCKGP as LOCKGP, LOCKGPTokenizer as LOCKGPTokenizer
+
+    __all__.extend(["LOCKGP", "LOCKGPTokenizer"])
+except ImportError:
+    pass
+
+try:
     from .models import ProGen3
 
     __all__.append("ProGen3")

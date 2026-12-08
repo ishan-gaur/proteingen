@@ -40,6 +40,13 @@ __all__ = [
     "MegaScaleStabilityPredictor",
 ]
 
+try:
+    from proteingen.modeling.models import LOCKGP as LOCKGP, LOCKGPTokenizer as LOCKGPTokenizer
+
+    __all__.extend(["LOCKGP", "LOCKGPTokenizer"])
+except ImportError:
+    pass
+
 # Optional model classes
 try:
     from proteingen.modeling.models import ProteinMPNN
@@ -75,6 +82,7 @@ _MODULE_ALIASES = {
     "progen3": "proteingen.modeling.models.progen3",
     "mpnn": "proteingen.modeling.models.mpnn",
     "rocklin_ddg": "proteingen.modeling.models.rocklin_ddg",
+    "lock_gp": "proteingen.modeling.models.lock_gp",
     "utils": "proteingen.data.structure",
 }
 
