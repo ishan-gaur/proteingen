@@ -19,7 +19,7 @@ __all__ = [
 ]
 
 try:
-    from .lock_gp import LOCKGP as LOCKGP, LOCKGPTokenizer as LOCKGPTokenizer
+    from .supervised.lock_gp import LOCKGP as LOCKGP, LOCKGPTokenizer as LOCKGPTokenizer
 
     __all__.extend(["LOCKGP", "LOCKGPTokenizer"])
 except ImportError:

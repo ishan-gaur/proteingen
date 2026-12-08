@@ -124,7 +124,7 @@ models/rocklin_ddg/
 └── rocklin_ddg.md           # design doc
 ```
 
-If adding a new binary logit function, it goes in `src/proteingen/predictive_modeling.py` alongside the existing ones. If adding a new template model class, it also goes in `predictive_modeling.py`.
+If adding a new binary logit function, it goes in `src/proteingen/modeling/predictive_modeling.py` alongside the existing ones. If adding a new template model class, give it a module in `src/proteingen/modeling/models/supervised/`.
 
 Update `src/proteingen/models/__init__.py` to export the new class and any conditioning/output `TypedDict`s.
 Update `src/proteingen/models/AGENTS.md` to add the model to the registry.
@@ -149,7 +149,7 @@ Bring the original model code into the provider directory with minimal changes. 
 
 If an existing function works, skip this step.
 
-If you need a new function, add it to `src/proteingen/predictive_modeling.py`:
+If you need a new function, add it to `src/proteingen/modeling/predictive_modeling.py`:
 
 ```python
 def my_binary_logits(raw_output, ...) -> torch.FloatTensor:
@@ -163,7 +163,7 @@ Export it from `proteingen.__init__` and add it to the table in `src/proteingen/
 
 If the predictor's pattern is one-off, skip this step and subclass `PredictiveModel` directly.
 
-If you're adding a new template, add it to `src/proteingen/predictive_modeling.py`. A template is an ABC that:
+If you're adding a new template, create a module in `src/proteingen/modeling/models/supervised/`. A template is an ABC that:
 - Subclasses `PredictiveModel`
 - Defines the architecture (forward pass, pooling, head)
 - Leaves `format_raw_to_logits` abstract (the user picks the binary logit function)
@@ -359,7 +359,7 @@ git checkout main && git pull
 git checkout -b pr/<model-name>
 git checkout <feature-branch> -- \
   src/proteingen/models/<provider>/ \
-  src/proteingen/predictive_modeling.py \
+  src/proteingen/modeling/predictive_modeling.py \
   tests/test_<name>.py \
   docs/models.md \
   src/proteingen/models/__init__.py \
@@ -370,7 +370,7 @@ git add -A && git commit -m "feat(models): add <ModelName> predictive model wrap
 git push -u origin pr/<model-name>
 ```
 
-Note: include `src/proteingen/predictive_modeling.py` in the checkout if you added a new binary logit function or template class.
+Note: include `src/proteingen/modeling/predictive_modeling.py` in the checkout if you added a new binary logit function. Include the supervised module if you added a template.
 
 Before opening the PR, walk through every item in the checklist below and actually verify it — run the tests, check the exports, read the docs page. Don't just check the boxes from memory.
 

@@ -56,8 +56,8 @@ src/proteingen/
 ├── probability_model.py    # ProbabilityModel — shared ABC for all models
 ├── generative_modeling.py  # GenerativeModel, GenerativeModelWithEmbedding, LogitFormatter,
 │                           #   MaskedModelLogitFormatter, PassThroughLogitFormatter, MPNNTokenizer
-├── predictive_modeling.py  # PredictiveModel, binary logit functions, LinearProbe, OneHotMLP,
-│                           #   EmbeddingMLP, PairwiseLinearModel
+├── modeling/predictive_modeling.py  # PredictiveModel and binary logit functions
+├── modeling/models/supervised/     # LinearProbe, OneHotMLP, EmbeddingMLP, PairwiseLinearModel, LOCK-GP
 ├── guide.py                # TAG, DEG, TokenizerTranslator
 ├── sampling.py             # sample
 ├── data.py                 # GuidanceDataset, NoiseSchedule, schedule functions

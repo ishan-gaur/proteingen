@@ -6,8 +6,8 @@ import gpytorch
 import torch
 from botorch.fit import fit_gpytorch_mll
 
-from ...predictive_modeling import (
-    OneHotFeatureProjection,
+from ..one_hot_feature_projection import OneHotFeatureProjection
+from ....predictive_modeling import (
     PredictiveModel,
     gaussian_binary_logits,
 )

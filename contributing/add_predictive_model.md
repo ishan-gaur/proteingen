@@ -20,7 +20,7 @@ Every predictive model integration decomposes into four separable layers. Identi
 | `point_estimate_binary_logits(pred_B, threshold, k)` | Scalar prediction | ⚠️ Large k saturates gradients |
 | `gaussian_binary_logits(mu_B, log_var_B, threshold)` | Gaussian params | ✅ |
 
-If none fit, write a new function in `src/proteingen/predictive_modeling.py`.
+If none fit, write a new function in `src/proteingen/modeling/predictive_modeling.py`.
 
 ## Available Template Classes
 
@@ -56,7 +56,7 @@ Reference: `src/proteingen/models/rocklin_ddg/stability_predictor.py`
 
 ### Layer 3: Template Class (optional)
 - [ ] Use existing template if architecture matches
-- [ ] New templates: add to `predictive_modeling.py`, export from `proteingen.__init__`
+- [ ] New templates: add a module in `src/proteingen/modeling/models/supervised/`, export from `proteingen.modeling`
 
 ### Layer 4: PredictiveModel Subclass
 - [ ] `__init__`: call `super().__init__(tokenizer=tokenizer)`, set default target

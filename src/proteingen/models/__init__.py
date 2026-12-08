@@ -94,3 +94,8 @@ for alias, target in _MODULE_ALIASES.items():
     globals()[alias] = module
     __all__.append(alias)
     sys.modules[f"{__name__}.{alias}"] = module
+
+# Keep nested LOCK-GP imports pointing to the same classes as the public API.
+if "lock_gp" in globals():
+    for name in ("blosum50", "exact_gp", "lock_kernel", "predictor", "tokenizer", "utils"):
+        sys.modules[f"{__name__}.lock_gp.{name}"] = getattr(lock_gp, name)

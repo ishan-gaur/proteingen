@@ -86,9 +86,9 @@ Integrating a predictive model means decomposing it into four separable layers:
 | `point_estimate_binary_logits` | Thresholded regression | ⚠️ Large k saturates gradients |
 | `gaussian_binary_logits` | Mean + variance | ✅ |
 
-If none of these fit, write a new one — it's just a function that returns `(B, 2)`. Add it to `src/proteingen/predictive_modeling.py`.
+If none of these fit, write a new one — it's just a function that returns `(B, 2)`. Add it to `src/proteingen/modeling/predictive_modeling.py`.
 
-**Layer 3: Template Model Class** *(optional)* — a reusable `PredictiveModel` subclass that defines an architecture pattern but leaves `format_raw_to_logits` abstract. Existing templates: `LinearProbe`, `OneHotMLP`, `EmbeddingMLP`, `PairwiseLinearModel`. If the predictor's architecture is generalizable, consider adding a new template. If it's one-off, skip this and subclass `PredictiveModel` directly.
+**Layer 3: Template Model Class** *(optional)* — a reusable `PredictiveModel` subclass that defines an architecture pattern but leaves `format_raw_to_logits` abstract. Existing templates: `LinearProbe`, `OneHotMLP`, `EmbeddingMLP`, `PairwiseLinearModel`. If the predictor's architecture is generalizable, consider adding a template in `src/proteingen/modeling/models/supervised/`. If it's one-off, skip this and subclass `PredictiveModel` directly.
 
 **Layer 4: PredictiveModel Subclass** — the glue that wires layers 1–3 together with conditioning, OHE basis, and tokenizer. If layers 1–3 are well-designed, this class should be thin.
 
