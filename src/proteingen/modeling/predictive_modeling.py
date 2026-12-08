@@ -40,8 +40,7 @@ class PredictiveModel(ProbabilityModel, ABC):
     """
 
     def __init__(self, tokenizer: PreTrainedTokenizerBase):
-        super().__init__()
-        self.tokenizer = tokenizer
+        super().__init__(tokenizer=tokenizer)
         self.target = None
         self._ohe = None
 

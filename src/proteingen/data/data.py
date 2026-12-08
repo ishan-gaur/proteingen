@@ -8,6 +8,7 @@ import torch
 from torch.utils.data import Dataset
 
 from transformers import PreTrainedTokenizerBase
+from proteingen.modeling.probability_model import ProbabilityModel
 
 
 # ── Noise functions ──────────────────────────────────────────────────────────
@@ -33,6 +34,10 @@ def get_mask_noise_fn(tokenizer: PreTrainedTokenizerBase) -> NoiseFn:
         return out
 
     return noise
+
+
+# Backward-compatible name used by existing callers and tests.
+uniform_mask_noise = get_mask_noise_fn
 
 
 def get_uniform_noise_fn(tokenizer: PreTrainedTokenizerBase) -> NoiseFn:
@@ -164,7 +169,7 @@ class ProteinDataset(Dataset):
 
     def collator(
         self,
-        model: Any,  # ProbabilityModel — avoids circular import
+        model: ProbabilityModel,
         noise_fn: NoiseFn,
         time_sampler: TimeSampler,
         rename_obs_keys: Optional[dict[str, str]] = None,

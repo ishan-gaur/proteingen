@@ -60,9 +60,8 @@ class GenerativeModel(ProbabilityModel):
         tokenizer: PreTrainedTokenizerBase,
         logit_formatter: LogitFormatter,
     ):
-        super().__init__()
+        super().__init__(tokenizer=tokenizer)
         self.model = model
-        self.tokenizer = tokenizer
         self.logit_formatter = logit_formatter
 
     def forward(self, seq_SP: torch.LongTensor, **kwargs) -> torch.FloatTensor:

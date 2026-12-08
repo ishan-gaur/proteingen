@@ -8,6 +8,7 @@ from pathlib import Path
 import torch
 from torch import nn
 from torch.nn import functional as F
+from transformers import PreTrainedTokenizerBase
 from abc import ABC, abstractmethod
 from contextlib import contextmanager
 from typing import Optional, Any, Dict, TypedDict
@@ -42,8 +43,9 @@ class ProbabilityModel(nn.Module, ABC):
     ConditioningInputType: TypedDict
     RawOutputType: TypedDict
 
-    def __init__(self):
+    def __init__(self, tokenizer: PreTrainedTokenizerBase):
         super().__init__()
+        self.tokenizer = tokenizer
         self.temp = 1.0
         self.observations: Optional[ProbabilityModel.ConditioningInputType] = None
 

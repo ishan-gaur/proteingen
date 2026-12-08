@@ -238,8 +238,8 @@ class TestCheckpointing:
         """Base ProbabilityModel._save_args raises."""
 
         class Bare(ProbabilityModel):
-            def __init__(self):
-                super().__init__()
+            def __init__(self, tokenizer):
+                super().__init__(tokenizer=tokenizer)
                 self._dummy = nn.Linear(1, 1)
 
             def forward(self, x, **kwargs):
@@ -248,7 +248,7 @@ class TestCheckpointing:
             def format_raw_to_logits(self, raw, x, **kwargs):
                 return raw
 
-        m = Bare()
+        m = Bare(tokenizer)
         with pytest.raises(NotImplementedError):
             m._save_args()
 

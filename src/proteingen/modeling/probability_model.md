@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`ProbabilityModel(nn.Module, ABC)` is the shared base for **all** models in the library — both generative (GenerativeModel) and predictive (PredictiveModel). It provides temperature scaling, conditioning, log probability computation, and checkpointing.
+`ProbabilityModel(nn.Module, ABC)` is the shared base for **all** models in the library — both generative (GenerativeModel) and predictive (PredictiveModel). It requires a tokenizer and provides temperature scaling, conditioning, log probability computation, and checkpointing.
 
 ## Dependencies
 
