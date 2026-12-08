@@ -8,6 +8,7 @@ wheels/
 
 # Virtual environments
 .venv
+.venv-progen3/
 
 # wandb
 wandb/

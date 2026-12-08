@@ -18,6 +18,8 @@ from esm.utils.constants import esm3 as ESM3_CONSTANTS
 from esm.utils.misc import rbf
 from esm.utils.structure.affine3d import build_affine3d_from_coordinates
 
+from .utils import transformer_stack_post_norm
+
 
 class ESM3(GenerativeModelWithEmbedding):
     """ESM3 masked language model as a GenerativeModelWithEmbedding.
@@ -209,9 +211,12 @@ class ESM3(GenerativeModelWithEmbedding):
             coords = torch.full((B, L, 3, 3), float("nan"), device=device)
             affine, affine_mask = build_affine3d_from_coordinates(coords)
 
-        x_SPD, _, _ = self.model.transformer(
+        transformer_output = self.model.transformer(
             x_SPD, sequence_id=sequence_id, affine=affine, affine_mask=affine_mask
         )
+        x_SPD = transformer_stack_post_norm(
+            transformer_output
+        )  # x_SPD [S, P, D] - final transformer embeddings
         return x_SPD
 
     def embedding_to_outputs(

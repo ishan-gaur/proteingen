@@ -32,6 +32,17 @@ uv pip install "mkdocs-liveedit @ git+https://github.com/ishan-gaur/mkdocs-livee
 uv pip install "af3-server @ git+https://github.com/ishan-gaur/af3-server.git"
 ```
 
+### Using ProGen3 instead of Biohub ESM
+
+`uv sync` installs Biohub ESM by default. ProGen3 needs an older ESM and Transformers stack, so select its alternative environment with:
+
+```bash
+UV_PROJECT_ENVIRONMENT=.venv-progen3 uv sync --no-group biohub-esm --extra progen3
+UV_PROJECT_ENVIRONMENT=.venv-progen3 uv run --no-group biohub-esm --extra progen3 python your_script.py
+```
+
+This uses a separate `.venv-progen3` environment and the same `uv.lock`; the default `.venv` stays on Biohub ESM.
+
 ## References
 
 - **ProteinGuide Paper**: [arXiv:2505.04823](https://arxiv.org/abs/2505.04823)

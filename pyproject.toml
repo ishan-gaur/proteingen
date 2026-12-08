@@ -14,8 +14,6 @@ dependencies = [
     "pandas",
     "wandb>=0.25.0",
     "python-lsp-server>=1.14.0",
-    "transformers<4.48.2",
-    "esm>=3.2.3",
     "datasets>=2.14.4",
     "peft>=0.13.0",
     "mkdocs-material>=9.7.5",
@@ -25,11 +23,12 @@ dependencies = [
     "mkdocs-liveedit",
     "frame2seq>=0.0.8",
     "python-language-server>=0.36.2",
+    "esm>=3.2.3,<3.5",
 ]
 
 [project.optional-dependencies]
 pmpnn = ["rc-foundry[all]"]
-progen3 = ["progen3"]
+progen3 = ["progen3", "esm==3.2.3"]
 af3 = ["af3-server"]
 
 [dependency-groups]
@@ -40,11 +39,11 @@ dev = [
 dev-pmpnn = [
     "rc-foundry[all]",
 ]
-dev-progen3 = [
-    "progen3",
-]
 dev-af3 = [
     "af3-server",
+]
+biohub-esm = [
+    "esm==3.4.1.post1",
 ]
 
 [build-system]
@@ -52,26 +51,14 @@ requires = ["uv_build>=0.9.22,<0.10.0"]
 build-backend = "uv_build"
 
 [tool.uv]
+default-groups = ["dev", "biohub-esm"]
 conflicts = [
-    [
-        { extra = "pmpnn" },
-        { extra = "progen3" },
-    ],
-    [
-        { group = "dev-pmpnn" },
-        { extra = "progen3" },
-    ],
-    [
-        { group = "dev-pmpnn" },
-        { group = "dev-progen3" },
-    ],
-    [
-        { extra = "pmpnn" },
-        { group = "dev-progen3" },
-    ],
+    [{ group = "biohub-esm" }, { extra = "progen3" }],
+    [{ extra = "pmpnn" }, { extra = "progen3" }],
+    [{ group = "dev-pmpnn" }, { extra = "progen3" }],
 ]
 
 [tool.uv.sources]
+progen3 = { git = "https://github.com/Profluent-AI/progen3.git", rev = "5c8c88c10b369a8c3044e11d586266f68dfca0bf" }
 mkdocs-liveedit = { git = "https://github.com/ishan-gaur/mkdocs-liveedit.git" }
 af3-server = { git = "https://github.com/ishan-gaur/af3-server.git" }
-progen3 = { git = "https://github.com/Profluent-AI/progen3.git" }
