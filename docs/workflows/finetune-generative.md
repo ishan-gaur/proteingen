@@ -17,12 +17,12 @@ Two modes:
 
 ## Sequence-only fine-tuning
 
-Train the model to better predict masked amino acids within a protein family. Uses `ProteinDataset` with `uniform_mask_noise` to randomly mask positions.
+Train the model to better predict masked amino acids within a protein family. Uses `ProteinDataset` with `get_mask_noise_fn` to randomly mask positions.
 
 ### Setup
 
 ```python
-from proteingen.data import ProteinDataset, uniform_mask_noise, uniform_time
+from proteingen.data import ProteinDataset, get_mask_noise_fn, uniform_time
 from proteingen.models.esm import ESM3
 from torch.utils.data import DataLoader
 
@@ -39,7 +39,7 @@ for name, p in model.named_parameters():
     p.requires_grad = "lora_" in name
 
 # Build collator — noise_fn and time_sampler are required
-noise_fn = uniform_mask_noise(model.tokenizer)
+noise_fn = get_mask_noise_fn(model.tokenizer)
 collate_fn = dataset.collator(model, noise_fn=noise_fn, time_sampler=uniform_time)
 loader = DataLoader(dataset, batch_size=4, shuffle=True, collate_fn=collate_fn)
 ```

@@ -52,7 +52,7 @@ for batch in train_loader:
     optimizer.step()
 ```
 
-**Key detail:** The masking distribution during training should match the sampling schedule. If you use `uniform_mask_noise` for generation, train with uniform `t`. Validate on clean sequences (no masking) — this is the regime at the end of generation where the predictor's accuracy matters most.
+**Key detail:** The masking distribution during training should match the sampling schedule. If you use `get_mask_noise_fn` for generation, train with uniform `t`. Validate on clean sequences (no masking) — this is the regime at the end of generation where the predictor's accuracy matters most.
 
 ## Validating predictor–oracle agreement
 

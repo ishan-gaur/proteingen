@@ -33,7 +33,7 @@ from proteingen.data import (
     ProteinDataset,
     read_fasta,
     aligned_sequences_to_raw,
-    uniform_mask_noise,
+    get_mask_noise_fn,
     uniform_time,
 )
 from proteingen.modeling import ESM3
@@ -171,7 +171,7 @@ def main():
     )
 
     # ── DataLoader ────────────────────────────────────────────────────────
-    noise_fn = uniform_mask_noise(model.tokenizer)
+    noise_fn = get_mask_noise_fn(model.tokenizer)
     collate_fn = dataset.collator(
         model,
         noise_fn=noise_fn,

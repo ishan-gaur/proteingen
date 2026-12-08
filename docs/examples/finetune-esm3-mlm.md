@@ -1,7 +1,7 @@
 # Fine-tuning ESM3 on EphB1 (Sequence-only MLM)
 
 ??? abstract "Architecture Breakdown"
-    **Data:** ~10k EphB1 kinase domain homologs from a UniRef MSA, loaded as a `ProteinDataset` → [data](../reference/data.md). Uses `uniform_mask_noise` + `uniform_time` for training-time masking. MSA was obtained via jackhmmer → [MSA Acquisition](../workflows/msa-acquisition.md), then cleaned → [MSA → Dataset](../workflows/msa-to-dataset.md).
+    **Data:** ~10k EphB1 kinase domain homologs from a UniRef MSA, loaded as a `ProteinDataset` → [data](../reference/data.md). Uses `get_mask_noise_fn` + `uniform_time` for training-time masking. MSA was obtained via jackhmmer → [MSA Acquisition](../workflows/msa-acquisition.md), then cleaned → [MSA → Dataset](../workflows/msa-to-dataset.md).
 
     **Models:** ESM3 with LoRA adapters (r=4) → [generative_modeling](../reference/generative_modeling.md). This is an instance of the [Fine-tuning](../workflows/finetune-generative.md) module.
 

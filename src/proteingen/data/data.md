@@ -19,7 +19,7 @@ ProteinDataset, noise functions, time samplers, and FASTA utilities for training
 
 ## Noise Functions
 
-- `uniform_mask_noise(tokenizer)` — factory returning a `NoiseFn` that masks non-special positions with prob `(1-t)`. Uses `tokenizer.all_special_ids` to avoid masking CLS/EOS/PAD.
+- `get_mask_noise_fn(tokenizer)` — factory returning a `NoiseFn` that masks non-special positions with prob `(1-t)`. Uses `tokenizer.all_special_ids` to avoid masking CLS/EOS/PAD.
 - `no_noise` — identity function, returns input unchanged.
 
 ## Time Samplers

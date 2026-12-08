@@ -36,10 +36,6 @@ def get_mask_noise_fn(tokenizer: PreTrainedTokenizerBase) -> NoiseFn:
     return noise
 
 
-# Backward-compatible name used by existing callers and tests.
-uniform_mask_noise = get_mask_noise_fn
-
-
 def get_uniform_noise_fn(tokenizer: PreTrainedTokenizerBase) -> NoiseFn:
     """Mutate non-special positions independently to a uniformly sampled non-special token.
 
@@ -179,7 +175,7 @@ class ProteinDataset(Dataset):
         Args:
             model: Provides ``.tokenizer`` and ``.preprocess_observations`` (batched).
             noise_fn: ``(input_ids_1D, t) -> noised_input_ids_1D``. Use
-                :func:`uniform_mask_noise` for MLM training or :func:`no_noise`
+                :func:`get_mask_noise_fn` for MLM training or :func:`no_noise`
                 for clean inputs.
             time_sampler: ``() -> float`` in ``[0, 1]``. Use :func:`uniform_time`
                 or :func:`fully_unmasked`.

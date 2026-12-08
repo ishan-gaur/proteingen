@@ -23,7 +23,7 @@ The dataset stores raw data only — all model-specific transforms (tokenization
 ```python
 collate_fn = dataset.collator(
     model,                                # provides .tokenizer and .preprocess_observations
-    noise_fn=uniform_mask_noise(model.tokenizer),  # masking strategy
+    noise_fn=get_mask_noise_fn(model.tokenizer),  # masking strategy
     time_sampler=uniform_time,            # when/how much to mask
 )
 loader = DataLoader(dataset, batch_size=8, collate_fn=collate_fn)
@@ -44,7 +44,7 @@ The collator gathers per-sample observations into list-valued dicts and passes t
 
 **`noise_fn`**: `(input_ids_1D, t) -> noised_input_ids_1D` — the corruption strategy applied independently to each sequence. Built-in options:
 
-- `uniform_mask_noise(tokenizer)` — mask non-special positions with probability `(1 - t)`
+- `get_mask_noise_fn(tokenizer)` — mask non-special positions with probability `(1 - t)`
 - `no_noise` — identity (no corruption)
 
 **`time_sampler`**: `() -> float` in `[0, 1]` — controls how much masking to apply. Built-in options:

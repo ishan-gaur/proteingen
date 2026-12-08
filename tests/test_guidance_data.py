@@ -8,7 +8,7 @@ import pytest
 
 from proteingen.data import (
     ProteinDataset,
-    uniform_mask_noise,
+    get_mask_noise_fn,
     no_noise,
     fully_unmasked,
     uniform_time,
@@ -93,16 +93,16 @@ class TestNoiseFunctions:
         result = no_noise(ids, 0.5)
         assert torch.equal(result, ids)
 
-    def test_uniform_mask_noise_at_t1_no_masking(self):
+    def test_get_mask_noise_fn_at_t1_no_masking(self):
         tok = _make_mock_tokenizer()
-        noise_fn = uniform_mask_noise(tok)
+        noise_fn = get_mask_noise_fn(tok)
         ids = torch.tensor([0, 5, 6, 7, 8, 2])  # CLS A C D E EOS
         result = noise_fn(ids, 1.0)
         assert torch.equal(result, ids)
 
-    def test_uniform_mask_noise_at_t0_masks_all_non_special(self):
+    def test_get_mask_noise_fn_at_t0_masks_all_non_special(self):
         tok = _make_mock_tokenizer()
-        noise_fn = uniform_mask_noise(tok)
+        noise_fn = get_mask_noise_fn(tok)
         ids = torch.tensor([0, 5, 6, 7, 8, 2])  # CLS A C D E EOS
         result = noise_fn(ids, 0.0)
         # CLS and EOS should be preserved
@@ -111,9 +111,9 @@ class TestNoiseFunctions:
         # All middle positions should be masked
         assert (result[1:-1] == 32).all()
 
-    def test_uniform_mask_noise_preserves_special_tokens(self):
+    def test_get_mask_noise_fn_preserves_special_tokens(self):
         tok = _make_mock_tokenizer()
-        noise_fn = uniform_mask_noise(tok)
+        noise_fn = get_mask_noise_fn(tok)
         # Include PAD tokens
         ids = torch.tensor([0, 5, 6, 2, 1, 1])  # CLS A C EOS PAD PAD
         result = noise_fn(ids, 0.0)
@@ -122,9 +122,9 @@ class TestNoiseFunctions:
         assert result[4].item() == 1  # PAD
         assert result[5].item() == 1  # PAD
 
-    def test_uniform_mask_noise_does_not_modify_original(self):
+    def test_get_mask_noise_fn_does_not_modify_original(self):
         tok = _make_mock_tokenizer()
-        noise_fn = uniform_mask_noise(tok)
+        noise_fn = get_mask_noise_fn(tok)
         ids = torch.tensor([0, 5, 6, 7, 2])
         original = ids.clone()
         noise_fn(ids, 0.0)
@@ -194,7 +194,7 @@ class TestCollator:
         ds = ProteinDataset(sequences=["ACDE", "ACDE"])
         tok = _make_mock_tokenizer()
         model = _make_mock_model(tok)
-        noise_fn = uniform_mask_noise(tok)
+        noise_fn = get_mask_noise_fn(tok)
         # t=0 → mask everything
         collate_fn = ds.collator(model, noise_fn=noise_fn, time_sampler=lambda: 0.0)
 
