@@ -14,7 +14,7 @@ Since TAG and DEG are `GenerativeModel` subclasses, they produce guided log-prob
 
 ## TAG (Taylor-Approximate Guidance)
 
-Uses first-order Taylor expansion of the predictive model's log-prob to compute guidance deltas efficiently.
+TAG requires a `SimplexValuedPredictiveModel` with a differentiable path from token features to the target-event log probability.
 
 ```python
 TAG(gen_model, pred_model, use_clean_classifier=False, projection=None)

@@ -12,7 +12,7 @@ ProbabilityModel (ABC)          — temp, conditioning, get_log_probs
 │   └── GenerativeModelWithEmbedding (ABC) — adds differentiable embedding path
 │       ├── ESMC, ESM3          — concrete model implementations (models/)
 │       └── LinearProbe         — frozen embed_model + trainable head
-├── PredictiveModel (ABC)       — binary logit pattern, OHE, grad_log_prob
+├── PredictiveModel (ABC)       — binary logit pattern; SimplexValuedPredictiveModel adds grad_log_prob
 │   ├── OneHotMLP, EmbeddingMLP, PairwiseLinearModel (ABC templates)
 │   └── PreTrainedStabilityPredictor (models/rocklin_ddg/ — Listgarten lab / ProteinGuide)
 ```

@@ -5,7 +5,7 @@ TAG (gradient-based) and DEG (enumeration-based) guidance algorithms, plus the c
 ## Dependencies
 
 - [generative_modeling.md](generative_modeling.md) — TAG/DEG subclass `GenerativeModel`
-- [predictive_modeling.md](predictive_modeling.md) — TAG/DEG consume `PredictiveModel` (call `get_log_probs`, `grad_log_prob`)
+- [predictive_modeling.md](predictive_modeling.md) — TAG requires a `SimplexValuedPredictiveModel` for feature gradients. DEG uses `PredictiveModel.get_log_probs` on discrete candidates.
 
 ## Used By
 

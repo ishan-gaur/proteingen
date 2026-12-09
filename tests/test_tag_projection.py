@@ -6,7 +6,7 @@ import torch
 from torch import nn
 
 from proteingen.modeling import GenerativeModel, PassThroughLogitFormatter
-from proteingen.modeling import PredictiveModel, binary_logits
+from proteingen.modeling import SimplexValuedPredictiveModel, binary_logits
 from proteingen.modeling import TAG, LinearGuidanceProjection
 
 
@@ -38,7 +38,7 @@ class ConstantBackbone(nn.Module):
         return self.bias_T.view(1, 1, -1).expand(S, P, -1)
 
 
-class ToyPredictor(PredictiveModel):
+class ToyPredictor(SimplexValuedPredictiveModel):
     def __init__(self, tokenizer, token_ohe_basis_TK: torch.FloatTensor):
         super().__init__(tokenizer=tokenizer)
         self.target = True
@@ -163,3 +163,31 @@ def test_tag_with_projection_returns_gen_space_logits():
     assert guided_logp_SPT.shape == base_logp_SPT.shape == (1, 4, 6)
     assert torch.isfinite(guided_logp_SPT).all()
     assert torch.allclose(guided_logp_SPT[:, [0, 3], :], base_logp_SPT[:, [0, 3], :])
+
+
+def test_sampling_uses_projected_predictor_ids_for_discrete_sequences():
+    from proteingen.sampling.sampling import build_legacy_predictor_log_prob, sample
+
+    gen_tokenizer, pred_tokenizer, projection = _make_projection_setup()
+    gen_tokenizer.decode = lambda row: "".join(str(token.item()) for token in row)
+    generator = GenerativeModel(
+        ConstantBackbone(gen_tokenizer.vocab_size), gen_tokenizer, PassThroughLogitFormatter()
+    )
+    with torch.no_grad():
+        generator.model.bias_T[2] = 100  # Choose B at the masked position.
+    predictor = ToyPredictor(pred_tokenizer, projection.pred_token_ohe_basis_TK)
+    tag = TAG(generator, predictor, projection=projection)
+    with predictor.with_target(True):
+        expected = predictor.get_log_probs(torch.tensor([[0, 1]]))  # predictor IDs for A B
+        trajectory = sample(
+            tag, torch.tensor([[0, 1, 3, 4]]), live_preview=False, record_p_y_gt_t=True
+        )
+        torch.testing.assert_close(trajectory["step_p_y_gt_t"][:, 0], expected.exp())
+        callback = build_legacy_predictor_log_prob(tag)
+        gen_ids = torch.tensor([[0, 1, 2, 4]])  # generator IDs for <cls> A B <eos>
+        torch.testing.assert_close(callback(gen_ids, 0), expected)
+        gen_probs = torch.nn.functional.one_hot(gen_ids, gen_tokenizer.vocab_size).float()
+        gen_probs.requires_grad_()
+        log_probs = callback(gen_probs, 0)
+        torch.testing.assert_close(log_probs, expected)
+        assert torch.autograd.grad(log_probs.sum(), gen_probs)[0].abs().sum() > 0

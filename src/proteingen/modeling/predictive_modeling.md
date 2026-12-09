@@ -26,7 +26,7 @@ PredictiveModel ABC, template models (LinearProbe, OneHotMLP, EmbeddingMLP, Pair
 
 | Method | Signature | Notes |
 |--------|-----------|-------|
-| `forward` | `(ohe_seq_SPT, **kwargs) -> Any` | Takes OHE features (not token IDs). Must be differentiable for TAG. |
+| `forward` | `(ohe_seq_SPT, **kwargs) -> Any` | Discrete predictors accept native IDs through `get_log_probs`. Simplex-valued predictors receive expected token features in `forward`. TAG requires gradients in feature space. |
 | `format_raw_to_logits` | `(raw_output, seq_SPT, **kwargs) -> FloatTensor(B, 2)` | Must return binary logits `[false_logit, true_logit]`. Use the binary logit helper functions. |
 
 ### Concrete methods
@@ -35,7 +35,7 @@ PredictiveModel ABC, template models (LinearProbe, OneHotMLP, EmbeddingMLP, Pair
 |--------|----------|
 | `get_log_probs(features)` | Native features → forward → format_raw_to_logits → log_softmax → `[:, 1]` → scalar log p(target\|x) |
 | `predict(seq_SP)` | Token IDs → OHE → forward → raw output (no binary conversion). |
-| `grad_log_prob(seq_SP)` | Differentiates the target-event log probability with respect to input features and returns shape `(B, P, K)`. This is what TAG calls. |
+| `SimplexValuedPredictiveModel.grad_log_prob(seq_SP)` | Differentiates the target-event log probability with respect to input features and returns shape `(B, P, K)`. This is what TAG calls. |
 | `tokens_to_ohe(seq_SP)` | Maps token IDs to OHE features using `token_ohe_basis()` |
 | `token_ohe_basis()` | Returns `(T, K)` matrix. Default: identity. Override for reduced OHE space. |
 | Target management | `set_target_()`, `set_target()`, `with_target()` (context manager with revert) |
@@ -70,7 +70,7 @@ If changes are made to `PredictiveModel`'s interface (abstract methods, binary l
 - **Target must be set** before `get_log_probs` — asserts `self.target is not None`
 - **`format_raw_to_logits` must return `(B, 2)`** — asserted in `get_log_probs`
 - **Tokenizer mismatch**: predictor's tokenizer (used for OHE) may differ from gen model's tokenizer. TAG's `GuidanceProjection` handles this mapping — see [guide.md](guide.md).
-- **`forward` takes OHE, not token IDs** — all template models receive OHE from `get_log_probs`. The matmul embedding in EmbeddingMLP (`ohe @ embed.weight`) is differentiable for TAG.
+- **Discrete guidance passes predictor-native IDs to `get_log_probs`.** A discrete predictor backed by a hard-OHE network must encode the IDs internally. Simplex-valued templates already convert IDs to features. The matmul embedding in EmbeddingMLP (`ohe @ embed.weight`) is differentiable for TAG.
 
 ## Binary Logit Functions
 

@@ -10,18 +10,17 @@ An ABC extending `ProbabilityModel` for models that answer "what is log p(target
 
 | Method | Signature | Notes |
 |--------|-----------|-------|
-| `forward` | `(ohe_seq_SPT, **kwargs) → Any` | Takes OHE features (not token IDs). Must be differentiable for TAG. |
+| `forward` | `(inputs, **kwargs) → Any` | Receives native model inputs. Simplex-valued predictors receive expected token features. |
 | `format_raw_to_logits` | `(raw_output, seq_SPT, **kwargs) → FloatTensor(B, 2)` | Must return binary logits. Use the binary logit helper functions below. |
 
 ### The `get_log_probs` pipeline
 
-`PredictiveModel` overrides the base pipeline to add OHE creation and binary extraction:
+`PredictiveModel` returns the target-event log probability from the two outcome logits.
 
 ```
-get_log_probs(seq_SP)
-    → tokens_to_ohe(seq_SP) → ohe_SPK (requires_grad=True, stashed as self._ohe)
-    → forward(ohe) → raw output
-    → format_raw_to_logits(raw, ohe) → (B, 2) binary logits
+get_log_probs(inputs)
+    → forward(inputs) → raw output
+    → format_raw_to_logits(raw, inputs) → (B, 2) binary logits
     → log_softmax(logits / temp) → (B, 2)
     → [:, 1] → (B,) log p(target | x)
 ```
@@ -43,7 +42,7 @@ with model.with_target(True):          # context manager
 grad = model.grad_log_prob(seq_SP)  # ∂log p(target|x) / ∂OHE, shape (B, P, K)
 ```
 
-This runs `get_log_probs` with gradient tracking, backprops through the binary logits, and returns `self._ohe.grad`. This is the core computation that TAG uses to compute guidance deltas.
+`SimplexValuedPredictiveModel.grad_log_prob` maps native token IDs to features in the predictor’s basis. It uses autograd to differentiate the target-event log probability with respect to those features.
 
 ### Token OHE basis
 

@@ -59,7 +59,7 @@ Before writing any code:
    - What **conditioning** does the model need? (structure coords, chain info, ligand, etc.)
    - Is there an expensive preprocessing step that should run once per structure?
    - How should **weights be stored and loaded**?
-   - Does the model need to work with **TAG** (gradient-based guidance)? If so, `forward` must be differentiable w.r.t. OHE input.
+   - Does the model need to work with **TAG** (gradient-based guidance)? If so, subclass `SimplexValuedPredictiveModel` and implement a `forward` differentiable with respect to native token features.
 
 ## Phase 2: Understand the Model Internals
 
@@ -188,7 +188,7 @@ class MyPredictor(PredictiveModel):
 
 #### `forward(ohe_seq_SPK, **kwargs) -> Any`
 
-Takes OHE features (not token IDs) and conditioning kwargs. Delegates to the raw predictor.
+Simplex-valued templates take expected token features and conditioning kwargs. A discrete predictor receives its own token IDs through `get_log_probs` and handles any encoding required by its network.
 
 - Input is `ohe_seq_SPK` where K is the OHE feature dim (= vocab_size by default, or smaller if `token_ohe_basis` is overridden)
 - `**kwargs` receives the output of `collate_observations`
@@ -295,7 +295,7 @@ Create `tests/test_<name>.py`. Required test categories:
 - Construction with mock tokenizer
 - Forward pass shape
 - `get_log_probs` pipeline works end-to-end
-- `grad_log_prob` returns non-zero gradients
+- For TAG-compatible models, `grad_log_prob` returns non-zero gradients
 
 ### Checkpointing (if applicable)
 - `save()` + `from_checkpoint()` round-trips
@@ -306,7 +306,7 @@ Create `tests/test_<name>.py`. Required test categories:
 
 Review these before considering the integration complete:
 
-- [ ] **`forward` takes OHE, not token IDs** — `PredictiveModel.get_log_probs` converts tokens to OHE before calling `forward`. If you're testing `forward` directly, pass OHE features.
+- [ ] **Verify native token IDs through `get_log_probs`.** Simplex-valued templates also accept named token distributions and project both forms into native features before `forward`.
 - [ ] **`format_raw_to_logits` must return `(B, 2)`** — asserted in `get_log_probs`. If your model returns a scalar, use `binary_logits(scalar, self.target)` which constructs `[0, logit]`.
 - [ ] **Target must be set** before calling `get_log_probs` — asserts `self.target is not None`. Set a sensible default in `__init__`.
 - [ ] **Steep sigmoid kills TAG gradients** — `point_estimate_binary_logits` with large `k` saturates the sigmoid, making gradients ≈ 0. Use k=5–10, or use DEG instead of TAG.

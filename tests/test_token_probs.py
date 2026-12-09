@@ -7,6 +7,7 @@ import torch
 
 from proteingen.modeling import (
     IndependentTargets,
+    PredictiveModel,
     SimplexValuedPredictiveModel,
     SimplexValuedProbabilityModel,
     ProbabilityModel,
@@ -104,14 +105,18 @@ def test_soft_input_dispatch_preserves_conditioning_and_feature_basis():
         )
 
 
+class DiscreteEvent(PredictiveModel):
+    def forward(self, token_ids: torch.Tensor) -> torch.Tensor:
+        assert token_ids.dtype == torch.long and token_ids.ndim == 2
+        return token_ids.sum(-1).float()
+
+    format_raw_to_logits = LinearEvent.format_raw_to_logits
+
+
 def test_mean_field_requires_every_child_to_support_mixtures():
-    from proteingen.modeling import MeanFieldEstimator, PredictiveModel
+    from proteingen.modeling import MeanFieldEstimator
 
     soft = LinearEvent({"A": 0, "R": 1}, [[1], [2]])
-
-    class DiscreteEvent(PredictiveModel):
-        forward = LinearEvent.forward
-        format_raw_to_logits = LinearEvent.format_raw_to_logits
 
     mixed = IndependentTargets({"soft": soft, "hard": DiscreteEvent(soft.tokenizer)})
     assert isinstance(IndependentTargets({"soft": soft}), SimplexValuedPredictiveModel)
@@ -123,7 +128,19 @@ def test_mean_field_requires_every_child_to_support_mixtures():
         assert mixed.get_log_probs(torch.tensor([[0, 1]])).shape == (1,)
 
 
-def test_deg_candidate_log_probs_use_the_predictor_vocabulary():
+def test_tag_rejects_id_only_predictor():
+    from proteingen.modeling import TAG, GenerativeModel, PassThroughLogitFormatter
+
+    tokenizer = SimpleNamespace(vocab={"A": 0}, vocab_size=1)
+    generator = GenerativeModel(torch.nn.Identity(), tokenizer, PassThroughLogitFormatter())
+    predictor = DiscreteEvent(tokenizer)
+    assert not hasattr(predictor, "grad_log_prob")
+    with pytest.raises(ValueError, match="TAG requires a SimplexValuedPredictiveModel"):
+        TAG(generator, predictor)
+
+
+@pytest.mark.parametrize("accepts_mixtures", [False, True])
+def test_deg_candidate_log_probs_use_the_predictor_vocabulary(accepts_mixtures):
     from proteingen.modeling import DEG, GenerativeModel, PassThroughLogitFormatter
 
     class UniformGenerator(torch.nn.Module):
@@ -137,6 +154,8 @@ def test_deg_candidate_log_probs_use_the_predictor_vocabulary():
         UniformGenerator(), generator_tokenizer, PassThroughLogitFormatter()
     )
     predictor = LinearEvent({"A": 1, "R": 0}, [[3], [1]])
+    if not accepts_mixtures:
+        predictor = DiscreteEvent(predictor.tokenizer)
     guided = DEG(generator, predictor)
     context = torch.tensor([[1]])
     with predictor.with_target(1), guided.at_position([0]):

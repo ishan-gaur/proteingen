@@ -120,7 +120,7 @@ with model.with_target(True):         # context manager
     log_prob = model.get_log_probs(x)  # log p(target=True | x)
 ```
 
-#### Gradient access (for TAG)
+#### Gradient access on `SimplexValuedPredictiveModel` (for TAG)
 
 ```python
 grad = model.grad_log_prob(seq_SP)  # ∂log p(target|x) / ∂OHE, shape (B, L, K)

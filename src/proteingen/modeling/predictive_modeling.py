@@ -33,11 +33,9 @@ class PredictiveModel(ProbabilityModel, ABC):
             ↓
         PredictiveModel.get_log_probs: [:, 1] → (B,) log p(target | x)
 
-    For TAG guidance, use ``grad_log_prob(seq_SP)`` which runs the pipeline,
-    backprops, and returns gradients w.r.t. the model's OHE feature space.
     """
 
-    # Hard-input predictors use the same token encoding for predict() and TAG.
+    # Hard-input predictors use the same token encoding for predict().
     token_ohe_basis = SimplexValuedProbabilityModel.token_ohe_basis
     tokens_to_ohe = SimplexValuedProbabilityModel.tokens_to_ohe
 
@@ -64,9 +62,8 @@ class PredictiveModel(ProbabilityModel, ABC):
         finally:
             self.target = old
 
-    def forward(self, ohe_seq_SPT: torch.FloatTensor, **kwargs) -> Any:
-        """Forward pass to produce raw predictions. To be implemented by subclasses. Must take OHE as input.
-        OHE dimension is defined by ``tokens_to_ohe`` / ``token_ohe_basis``."""
+    def forward(self, inputs: torch.Tensor, **kwargs) -> Any:
+        """Return raw predictions. Discrete callers supply native token IDs to get_log_probs."""
         ...
 
     # TODO[pi] The relationship between target and format_raw_to_logits is not
@@ -110,23 +107,16 @@ class PredictiveModel(ProbabilityModel, ABC):
         ohe = self.tokens_to_ohe(seq_SP).float()
         return self.forward(ohe)
 
-    def grad_log_prob(self, seq_SP: torch.LongTensor) -> torch.FloatTensor:
-        """Return gradient of log p(target | x) w.r.t. model OHE features.
-
-        """
-        with torch.enable_grad():
-            features = self.tokens_to_ohe(seq_SP).detach().requires_grad_()  # [S, P, K]
-            assert self.target is not None, (
-                "Target not set. Call set_target_() or use with_target()."
-            )
-            target_log_prob = super().get_log_probs(features)[
-                :, 1
-            ]  # [S] target log probabilities
-            return torch.autograd.grad(target_log_prob.sum(), features)[0]
-
 
 class SimplexValuedPredictiveModel(SimplexValuedProbabilityModel, PredictiveModel):
     """Predictive model whose forward accepts expected token features."""
+
+    def grad_log_prob(self, seq_SP: torch.LongTensor) -> torch.FloatTensor:
+        """Differentiate log p(target | x) in native feature space at the given token IDs."""
+        with torch.enable_grad():
+            features = self.tokens_to_ohe(seq_SP).detach().requires_grad_()  # [S, P, K] native features
+            target_log_prob = PredictiveModel.get_log_probs(self, features)  # [S] target-event log probabilities
+            return torch.autograd.grad(target_log_prob.sum(), features)[0]
 
 
 def predictor_input_from_token_ids(
@@ -134,7 +124,9 @@ def predictor_input_from_token_ids(
     token_ids: torch.Tensor,
     source_vocabulary: dict[str, int],
 ) -> torch.Tensor:
-    """Encode discrete sampler IDs for a predictor on the same sequence positions."""
+    """Translate aligned token IDs into the predictor vocabulary, preserving positions."""
+    if token_ids.ndim != 2 or token_ids.dtype != torch.long:
+        raise ValueError("Expected a [batch, position] tensor of torch.long token IDs")
     vocabulary = predictor.tokenizer.vocab
     if vocabulary != source_vocabulary:
         # Translate only observed IDs. Tokenizers can have different special tokens.
@@ -152,9 +144,7 @@ def predictor_input_from_token_ids(
             [vocabulary[token] for token in tokens], device=token_ids.device
         )  # [U]
         token_ids = translated_ids[positions]  # [S, P] predictor tokenizer IDs
-    if isinstance(predictor, SimplexValuedPredictiveModel):
-        return token_ids
-    return predictor.tokens_to_ohe(token_ids)
+    return token_ids
 
 
 class IndependentTargets(PredictiveModel):
@@ -212,11 +202,11 @@ class IndependentTargets(PredictiveModel):
         event_log_probs = []
         for name, target in self.target.items():
             predictor = self.predictors[name]
-            features = predictor_input_from_token_ids(
+            child_ids = predictor_input_from_token_ids(
                 predictor, token_ids, self.tokenizer.vocab
-            )
+            )  # [S, P] token IDs in this child's vocabulary
             with predictor.with_target(target):
-                event_log_probs.append(predictor.get_log_probs(features))
+                event_log_probs.append(predictor.get_log_probs(child_ids))
         return torch.stack(event_log_probs).sum(0)
 
     def format_raw_to_logits(

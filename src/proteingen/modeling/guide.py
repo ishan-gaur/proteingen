@@ -1,7 +1,11 @@
 import torch
 from torch import nn
 from .generative_modeling import GenerativeModel
-from .predictive_modeling import PredictiveModel, predictor_input_from_token_ids
+from .predictive_modeling import (
+    PredictiveModel,
+    SimplexValuedPredictiveModel,
+    predictor_input_from_token_ids,
+)
 from transformers import PreTrainedTokenizerBase
 from contextlib import contextmanager
 from typing import Optional, List
@@ -250,11 +254,13 @@ class TAG(GenerativeModel):
     def __init__(
         self,
         gen_model: GenerativeModel,
-        pred_model: PredictiveModel,
+        pred_model: SimplexValuedPredictiveModel,
         use_clean_classifier: bool = False,
         projection: Optional[GuidanceProjection] = None,
         n_fill_samples: int = 1,
     ):
+        if not isinstance(pred_model, SimplexValuedPredictiveModel):
+            raise ValueError("TAG requires a SimplexValuedPredictiveModel for feature gradients")
         super().__init__(
             model=gen_model.model,
             tokenizer=gen_model.tokenizer,
@@ -367,10 +373,10 @@ class DEG(GenerativeModel):
             seq_flat = seq_MXP.view(-1, seq_SP.size(1))
             
             with torch.no_grad():
-                predictor_input = predictor_input_from_token_ids(
+                candidate_ids = predictor_input_from_token_ids(
                     self.pred_model, seq_flat, self.tokenizer.vocab
-                )  # [M*T, P] native IDs or [M*T, P, K] predictor features
-                logp_y_g_xtilde_flat = self.pred_model.get_log_probs(predictor_input)  # [M*T]
+                )  # [M*T, P] predictor token IDs
+                logp_y_g_xtilde_flat = self.pred_model.get_log_probs(candidate_ids)  # [M*T]
             # Reshape back to [n_samples, n_tok]
             logp_y_g_xtilde_MX = logp_y_g_xtilde_flat.view(n_samples, n_tok)
             # Log-mean-exp over the samples: log( (1/M) sum_m exp(logp_m) )

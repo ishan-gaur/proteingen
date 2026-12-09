@@ -40,7 +40,7 @@ include every position that may change during design. Other positions are ignore
 The existing `OneHotFeatureProjection` selects these features. No conditioning
 observations are required.
 
-`PredictiveModel` supplies `predict`, `get_log_probs`, and `grad_log_prob`.
+`SimplexValuedPredictiveModel` supplies `predict`, `get_log_probs`, and `grad_log_prob`.
 The wrapper uses the existing `gaussian_binary_logits` for TAG and DEG guidance
 on complete sequences. Explicit mask tokens require a separate approximation.
 
