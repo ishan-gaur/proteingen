@@ -8,7 +8,7 @@ from botorch.fit import fit_gpytorch_mll
 
 from ..one_hot_feature_projection import OneHotFeatureProjection
 from ....predictive_modeling import (
-    PredictiveModel,
+    SimplexValuedPredictiveModel,
     gaussian_binary_logits,
 )
 from .exact_gp import ExactGPModel
@@ -16,7 +16,7 @@ from .lock_kernel import build_lock_kernel
 from .tokenizer import LOCKGPTokenizer
 
 
-class LOCKGP(PredictiveModel):
+class LOCKGP(SimplexValuedPredictiveModel):
     """GP over selected positions of aligned sequences, scoring P(y > threshold).
 
     S: sequences, P: full sequence positions, A: alphabet, D: selected OHE features.
@@ -25,6 +25,7 @@ class LOCKGP(PredictiveModel):
 
     def __init__(self, sequence_length: int, positions: list[int]) -> None:
         super().__init__(tokenizer=LOCKGPTokenizer())
+        self.include_observation_noise = True
         self.positions = positions
         self.features = OneHotFeatureProjection.from_positions(
             sequence_length, self.tokenizer.vocab_size, positions
@@ -63,8 +64,17 @@ class LOCKGP(PredictiveModel):
         self.eval()
         return self
 
-    def forward(self, ohe_SPA: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        """Return posterior mean and log variance, including observation noise."""
+    def forward(
+        self, ohe_SPA: torch.Tensor, *, include_observation_noise: bool | None = None
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Return posterior mean and log variance in the training labels' units.
+
+        Include observation noise to predict a new measurement. Exclude it
+        to predict the underlying sequence property. By default use the
+        inference setting selected when loading the model (True for new models).
+        """
+        if include_observation_noise is None:
+            include_observation_noise = self.include_observation_noise
         if self.gp.train_inputs is None:
             raise RuntimeError("Fit or load the GP before prediction")
         x_SD = self.features(ohe_SPA).to(
@@ -74,7 +84,9 @@ class LOCKGP(PredictiveModel):
             gpytorch.settings.max_cholesky_size(10000),
             gpytorch.settings.fast_pred_var(False),
         ):
-            posterior = self.gp.likelihood(self.gp(x_SD))
+            posterior = self.gp(x_SD)
+            if include_observation_noise:
+                posterior = self.gp.likelihood(posterior)
             mean_S = posterior.mean * self.target_std + self.target_mean  # [S]
             variance_S = posterior.variance * self.target_std.square()  # [S]
         return mean_S, variance_S.log()
@@ -106,8 +118,11 @@ class LOCKGP(PredictiveModel):
         )
 
     @classmethod
-    def from_checkpoint(cls, path: str | Path) -> "LOCKGP":
+    def from_checkpoint(
+        cls, path: str | Path, *, include_observation_noise: bool = True
+    ) -> "LOCKGP":
         model = super().from_checkpoint(path)
+        model.include_observation_noise = include_observation_noise
         checkpoint = torch.load(
             Path(path) / "model.pt", map_location="cpu", weights_only=True
         )

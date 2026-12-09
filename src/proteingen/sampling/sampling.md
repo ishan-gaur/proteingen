@@ -57,3 +57,23 @@ Legacy flow-matching sampler used in the stability guidance comparison. Euler sa
 - **`any_order_ancestral_step` takes model (not callable)** — it needs to detect DEG via `hasattr(model, "at_position")` and pick positions before calling `get_log_probs`.
 - **In-place mutation**: `any_order_ancestral_step` modifies `x_SP` in-place. `sample` clones first.
 - **Device handling**: `sample` and `sample_ctmc_linear_interpolation` move input to `model.device`.
+
+## Particle guidance
+
+`sample_particles(propose, log_likelihood, initial, n_particles=..., n_steps=1)`
+accepts a tensor proposal function and a scalar-per-sequence log-likelihood
+function. Both receive the flattened particle batch. This decouples particle
+resampling from model type, tokenizer, and the choice of ancestral or diffusion
+sampler. Adapt tokenization in the scoring callable when needed.
+
+With one step, propose full completions and score only those. With multiple
+steps, score partial states too: intermediate resampling uses likelihood ratios
+so evidence is not counted repeatedly. Resampling stays within each input's
+particle group; one final sample is returned per input, along with final
+particles, normalized log weights, and selected indices.
+
+`bayes_reweight(log_likelihood, log_weights=None)` implements a stable log-space
+Bayes update on existing particles. Unnormalized likelihoods are supported;
+their unknown multiplier must be common across particles within each group.
+The proposal defines the prior. A guided proposal requires an explicit density
+correction in the score if the intended prior is the unguided generator.

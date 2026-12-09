@@ -6,6 +6,7 @@ import torch.utils.checkpoint
 from contextlib import contextmanager
 from typing import TypedDict
 
+from ...probability_model import SimplexValuedProbabilityModel
 from ...generative_modeling import (
     GenerativeModelWithEmbedding,
     LogitFormatter,
@@ -63,7 +64,7 @@ class _MPNNCondition(TypedDict):
     residue_mask: torch.Tensor  # (L,) valid residues (bool)
 
 
-class ProteinMPNN(GenerativeModelWithEmbedding):
+class ProteinMPNN(SimplexValuedProbabilityModel, GenerativeModelWithEmbedding):
     """ProteinMPNN structure-conditioned sequence design model.
 
     Wraps Foundry's ProteinMPNN as a GenerativeModelWithEmbedding for use
@@ -313,7 +314,7 @@ class ProteinMPNN(GenerativeModelWithEmbedding):
     # ── GenerativeModelWithEmbedding interface ───────────────────────────
 
     def differentiable_embedding(
-        self, ohe_seq_SPT: torch.FloatTensor
+        self, ohe_seq_SPT: torch.FloatTensor, **observations
     ) -> torch.FloatTensor:
         """OHE (or soft distribution) → deep embeddings via MPNN decoder.
 
@@ -325,23 +326,15 @@ class ProteinMPNN(GenerativeModelWithEmbedding):
         zeros, giving a zero sequence embedding — equivalent to MPNN's
         "unknown sequence" initialization during inference.
         """
-        if self.observations is None:
-            raise ValueError(
-                "ProteinMPNN requires structure conditioning. "
-                "Call set_condition_() or use conditioned_on() first."
-            )
-
-        B, L, T = ohe_seq_SPT.shape
         device = ohe_seq_SPT.device
-
-        # Tile cached encoder features to batch size.
-        # collate_observations expects a (B, ...) tensor to read batch size.
-        dummy = torch.zeros(B, dtype=torch.long, device=device)
-        obs = self.collate_observations(dummy, self.observations)
-        h_V_enc = obs["h_V"].to(device)
-        h_E_enc = obs["h_E"].to(device)
-        E_idx = obs["E_idx"].to(device)
-        residue_mask = obs["residue_mask"].to(device)
+        if not observations:
+            if self.observations is None:
+                raise ValueError("ProteinMPNN requires structure conditioning.")
+            observations = self.collate_observations(ohe_seq_SPT, self.observations)
+        h_V_enc = observations["h_V"].to(device)
+        h_E_enc = observations["h_E"].to(device)
+        E_idx = observations["E_idx"].to(device)
+        residue_mask = observations["residue_mask"].to(device)
 
         # Soft sequence embedding — slice to MPNN's 21-token vocab.
         # Mask token (index 21) contributes zero embedding.
@@ -356,13 +349,14 @@ class ProteinMPNN(GenerativeModelWithEmbedding):
         logits_21 = self.model.W_out(embedding_SPD)
         return self._pad_logits(logits_21)
 
-    def forward(self, seq_SP: torch.LongTensor, **kwargs) -> torch.FloatTensor:
+    def forward(self, seq_SP: torch.Tensor, **kwargs) -> torch.FloatTensor:
         """Full forward: embed → decoder → logits.
 
         Uses the differentiable embedding path so that forward and embed
         produce consistent results.
         """
-        embedding = self.embed(seq_SP)
+        token_probs = self.tokens_to_ohe(seq_SP) if seq_SP.ndim == 2 else seq_SP  # [S, P, T]
+        embedding = self.differentiable_embedding(token_probs, **kwargs)  # [S, P, D]
         return self.embedding_to_outputs(embedding)
 
     def format_raw_to_logits(

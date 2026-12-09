@@ -7,10 +7,10 @@ from torch import nn
 
 from ...generative_modeling import GenerativeModelWithEmbedding
 
-from ...predictive_modeling import PredictiveModel
+from ...predictive_modeling import SimplexValuedPredictiveModel
 
 
-class LinearProbe(PredictiveModel, ABC):
+class LinearProbe(SimplexValuedPredictiveModel, ABC):
     """
     Linear probe on top of pre-computed embeddings.
 

@@ -64,6 +64,11 @@ class GenerativeModel(ProbabilityModel):
         self.model = model
         self.logit_formatter = logit_formatter
 
+    @property
+    def output_token_to_column(self) -> dict[str, int]:
+        """Named token columns in the generative log probabilities."""
+        return self.tokenizer.vocab
+
     def forward(self, seq_SP: torch.LongTensor, **kwargs) -> torch.FloatTensor:
         raw_forward_output = self.model(seq_SP, **kwargs)
         return raw_forward_output

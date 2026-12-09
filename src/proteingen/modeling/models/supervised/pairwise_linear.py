@@ -3,14 +3,14 @@ from abc import ABC
 import torch
 from torch import nn
 
-from ...predictive_modeling import PredictiveModel
+from ...predictive_modeling import SimplexValuedPredictiveModel
 
 
-class PairwiseLinearModel(PredictiveModel, ABC):
+class PairwiseLinearModel(SimplexValuedPredictiveModel, ABC):
     """Linear model that uses single and pairwise mutation features
     encoded as one-hot vectors.
 
-    Receives OHE input from PredictiveModel.get_log_probs, flattens across
+    Receives OHE input from SimplexValuedPredictiveModel.get_log_probs, flattens across
     all positions, and passes through an MLP. Subclasses implement
     format_raw_to_logits to convert the MLP output to binary logits.
 

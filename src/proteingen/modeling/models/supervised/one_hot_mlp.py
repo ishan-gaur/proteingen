@@ -3,13 +3,13 @@ from abc import ABC
 import torch
 from torch import nn
 
-from ...predictive_modeling import PredictiveModel
+from ...predictive_modeling import SimplexValuedPredictiveModel
 
 
-class OneHotMLP(PredictiveModel, ABC):
+class OneHotMLP(SimplexValuedPredictiveModel, ABC):
     """MLP operating on one-hot encoded sequences.
 
-    Receives OHE input from PredictiveModel.get_log_probs, flattens across
+    Receives OHE input from SimplexValuedPredictiveModel.get_log_probs, flattens across
     all positions, and passes through an MLP. Subclasses implement
     format_raw_to_logits to convert the MLP output to binary logits.
 

@@ -20,7 +20,7 @@ PredictiveModel ABC, template models (LinearProbe, OneHotMLP, EmbeddingMLP, Pair
 
 ### Constructor
 
-`__init__(tokenizer)` — sets `self.tokenizer`, `self.target = None`, `self._ohe = None`.
+`__init__(tokenizer)` — sets `self.tokenizer`, `self.target = None`.
 
 ### Abstract methods (MUST implement)
 
@@ -33,9 +33,9 @@ PredictiveModel ABC, template models (LinearProbe, OneHotMLP, EmbeddingMLP, Pair
 
 | Method | Behavior |
 |--------|----------|
-| `get_log_probs(seq_SP)` | Token IDs → OHE → forward → format_raw_to_logits → log_softmax → `[:, 1]` → scalar log p(target\|x) |
-| `predict(seq_SP)` | Token IDs → OHE → forward → raw output (no binary conversion). For training/scoring. |
-| `grad_log_prob(seq_SP)` | Runs `get_log_probs`, backprops, returns `self._ohe.grad` shape `(B, P, K)`. This is what TAG calls. |
+| `get_log_probs(features)` | Native features → forward → format_raw_to_logits → log_softmax → `[:, 1]` → scalar log p(target\|x) |
+| `predict(seq_SP)` | Token IDs → OHE → forward → raw output (no binary conversion). |
+| `grad_log_prob(seq_SP)` | Differentiates the target-event log probability with respect to input features and returns shape `(B, P, K)`. This is what TAG calls. |
 | `tokens_to_ohe(seq_SP)` | Maps token IDs to OHE features using `token_ohe_basis()` |
 | `token_ohe_basis()` | Returns `(T, K)` matrix. Default: identity. Override for reduced OHE space. |
 | Target management | `set_target_()`, `set_target()`, `with_target()` (context manager with revert) |
@@ -43,9 +43,8 @@ PredictiveModel ABC, template models (LinearProbe, OneHotMLP, EmbeddingMLP, Pair
 ### `get_log_probs` Pipeline
 
 ```
-get_log_probs(seq_SP)
-    → tokens_to_ohe(seq_SP) → ohe_SPK (requires_grad=True, stashed as self._ohe)
-    → super().get_log_probs(ohe):
+get_log_probs(ohe_SPK)
+    → ProbabilityModel.get_log_probs(ohe):
         → forward(ohe) → raw output
         → format_raw_to_logits(raw, ohe) → (B, 2) binary logits
         → log_softmax(logits / temp) → (B, 2)
@@ -162,3 +161,17 @@ Post-construction method that initializes embeddings from PCA of a pretrained mo
 
 - Mock tokenizer for tests: `SimpleNamespace(vocab_size=N, pad_token_id=M)`
 - Exports from `proteingen.modeling`: `OneHotMLP`, `OneHotFeatureProjection`, `EmbeddingMLP`, `PairwiseLinearModel`, `pca_embed_init`
+
+## Combining predictors on partial sequences
+
+`IndependentTargets({"activity": activity_model, "expression": expression_model})`
+combines predictors on aligned positions. Ordinary token IDs use the first predictor’s tokenizer. Each selected child maps named input columns into its own feature space. Pass a dictionary to
+`with_target` to select the events and set their individual thresholds. Under conditional independence given the sequence, the joint event has log probability
+`log p(⋂ᵢ Eᵢ | x) = Σᵢ log p(Eᵢ | x)`.
+
+`MeanFieldEstimator(generator, predictor, marginal_temperature=1.0)` evaluates
+an OHE predictor on a partially specified sequence. Both models must align
+residue positions. At masked positions it computes the expected predictor
+features under the generator's residue probabilities. Observed residues keep
+their original features. The predictor can itself be an `IndependentTargets`
+instance so all its members share the same marginal estimate.

@@ -24,6 +24,8 @@ Available skills:
 
 ## Code Style
 
+- Name mathematical quantities explicitly in code, documentation, and discussion. For example, distinguish raw logits, target-event log probabilities, and particle log weights.
+
 - Follow PEP 8 conventions
 - Use type hints for function signatures
 - Keep functions focused and modular

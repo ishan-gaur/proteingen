@@ -4,7 +4,7 @@ from typing import Optional
 import torch
 from torch import nn
 
-from ...predictive_modeling import PredictiveModel
+from ...predictive_modeling import SimplexValuedPredictiveModel
 
 
 def pca_embed_init(
@@ -81,10 +81,10 @@ def pca_embed_init(
     return output
 
 
-class EmbeddingMLP(PredictiveModel, ABC):
+class EmbeddingMLP(SimplexValuedPredictiveModel, ABC):
     """MLP operating on learned token embeddings.
 
-    Receives OHE input from PredictiveModel.get_log_probs, multiplies through
+    Receives OHE input from SimplexValuedPredictiveModel.get_log_probs, multiplies through
     a learned embedding matrix (``ohe @ embed.weight``), flattens across
     all positions, and passes through an MLP. The matmul embedding lookup
     is differentiable, enabling TAG gradient flow.

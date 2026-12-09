@@ -83,8 +83,29 @@ If changes are made to `ProbabilityModel`'s interface (abstract methods, conditi
 
 ## Gotchas
 
-- **`device` property** uses `next(self.parameters()).device` — will fail on models with no parameters. All current subclasses have parameters.
+- **`device` property** uses the first parameter or buffer device, with CPU as the default for stateless models.
 - **`forward` returns `Any`**, not just tensors. This is intentional — ESM models return dataclass outputs. The `format_raw_to_logits` step is where you extract the tensor.
 - **`format_raw_to_logits` receives `x_B` and `**kwargs`** — this gives it full context. E.g. `GenerativeModel` needs `seq_SP` for logit formatting; `PredictiveModel` doesn't use the kwargs.
 - **Conditioning is mutable state** — `set_condition_()` modifies `self.observations` in place. The `conditioned_on()` context manager handles revert, but be careful with concurrent usage.
 - **`collate_observations` default assumes all values are tensors or scalars** — if you store non-tensor observations (e.g. lists, strings), override this method.
+
+## Token distributions as model inputs
+
+`SimplexValuedProbabilityModel.get_log_probs(token_probs, token_to_column=vocab)` accepts a
+simplex-valued tensor of shape (batch, position, token). A one-hot encoding is
+the special case in which a single token has probability one. The mapping
+names every column. A receiver may use additional tokens or a different order,
+but must recognize every supplied token and use the same sequence positions.
+`tokenizer.vocab` describes native input IDs. Generative models also
+expose `output_token_to_column` for named columns of their outputs.
+
+`ProbabilityModel.get_log_probs` passes its input directly to `forward`.
+`SimplexValuedProbabilityModel` accepts mixtures through
+`get_log_probs(probabilities, token_to_column=columns)`. Omitting the mapping
+uses the native vocabulary order. The model also accepts strings, batches of strings, and batched
+native token IDs. It converts its input into its
+forward feature basis before collating observations and applying temperature.
+
+`SimplexValuedPredictiveModel` accepts these inputs and returns the log probability of the current target event. `IndependentTargets` has this capability when every child does.
+It passes named columns to each child before any feature projection.
+`MeanFieldEstimator` requires this capability at construction.

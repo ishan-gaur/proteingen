@@ -183,7 +183,7 @@ class MyPredictor(PredictiveModel):
         self.model = ...    # load the raw predictor (Layer 1)
 ```
 
-- Call `super().__init__(tokenizer=tokenizer)` — sets `self.tokenizer`, `self.target = None`, `self._ohe = None`
+- Call `super().__init__(tokenizer=tokenizer)` — sets `self.tokenizer`, `self.target = None`
 - Set a sensible default target (e.g. `True` for "is stable")
 
 #### `forward(ohe_seq_SPK, **kwargs) -> Any`

@@ -83,6 +83,7 @@ Update `src/proteingen/models/AGENTS.md` to add the model to the registry.
 ## Phase 5: Implement
 
 ### Step 1: Choose between GenerativeModel and GenerativeModelWithEmbedding
+Use `SimplexValuedProbabilityModel` as the first base alongside `GenerativeModel` only when both `forward` and logit formatting support distributions at aligned positions. Token-ID models receive native IDs through `get_log_probs`.
 
 Read the design docs to understand the two options:
 

@@ -1,6 +1,6 @@
 """Modeling API: probabilistic models, guidance, and model wrappers."""
 
-from .probability_model import ProbabilityModel
+from .probability_model import ProbabilityModel, SimplexValuedProbabilityModel
 from .generative_modeling import (
     GenerativeModel,
     GenerativeModelWithEmbedding,
@@ -10,6 +10,9 @@ from .generative_modeling import (
     MaskedModelLogitFormatter,
 )
 from .predictive_modeling import (
+    SimplexValuedPredictiveModel,
+    IndependentTargets,
+    MeanFieldEstimator,
     PredictiveModel,
     categorical_binary_logits,
     binary_logits,
@@ -41,6 +44,8 @@ from .models import (
 
 __all__ = [
     "ProbabilityModel",
+    "SimplexValuedProbabilityModel",
+    "SimplexValuedPredictiveModel",
     "GenerativeModel",
     "GenerativeModelWithEmbedding",
     "TransitionFunc",
@@ -48,6 +53,8 @@ __all__ = [
     "PassThroughLogitFormatter",
     "MaskedModelLogitFormatter",
     "MPNNTokenizer",
+    "IndependentTargets",
+    "MeanFieldEstimator",
     "PredictiveModel",
     "categorical_binary_logits",
     "binary_logits",

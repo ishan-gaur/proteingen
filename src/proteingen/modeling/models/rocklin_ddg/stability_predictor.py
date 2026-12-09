@@ -3,7 +3,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import torch.utils.checkpoint
-from ...predictive_modeling import PredictiveModel, binary_logits
+from ...predictive_modeling import SimplexValuedPredictiveModel, binary_logits
 from typing import TypedDict
 
 
@@ -368,7 +368,11 @@ class StabilityPMPNN(nn.Module):
         return h_V, h_E, E_idx, mask_attend
 
     def decode_to_hidden(self, h_V, h_E, E_idx, S, mask_attend, mask, chain_M):
-        h_S = self.fm_mpnn.W_s(S)
+        sequence_embedding = self.fm_mpnn.W_s
+        if isinstance(sequence_embedding, nn.Embedding) and S.is_floating_point():
+            h_S = S @ sequence_embedding.weight  # [B, L, H] expected residue embedding
+        else:
+            h_S = sequence_embedding(S)  # [B, L, H] native lookup or linear projection
         h_ES = cat_neighbors_nodes(h_S, h_E, E_idx)
         chain_M = chain_M * mask
         mask_size = E_idx.shape[1]
@@ -421,7 +425,7 @@ class PMPNNStructureEncoding(TypedDict):
     chain_M: torch.Tensor
 
 
-class PreTrainedStabilityPredictor(PredictiveModel):
+class PreTrainedStabilityPredictor(SimplexValuedPredictiveModel):
     """Binary stability predictor wrapping a StabilityPMPNN.
 
     The model outputs a single logit per sequence where sigmoid(logit) = P(stable).

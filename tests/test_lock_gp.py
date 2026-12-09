@@ -133,3 +133,12 @@ def test_dataset_fit_predict_gradient_and_checkpoint(tmp_path: Path) -> None:
         restored_mean, restored_log_variance = restored.predict(candidate_ids)
     assert torch.allclose(restored_mean, mean)
     assert torch.allclose(restored_log_variance, log_variance)
+
+    latent_model = LOCKGP.from_checkpoint(tmp_path, include_observation_noise=False)
+    with torch.no_grad():
+        latent_mean, latent_log_variance = latent_model.predict(candidate_ids)
+    torch.testing.assert_close(latent_mean, mean)
+    expected_noise = predictor.gp.likelihood.noise * predictor.target_std.square()
+    torch.testing.assert_close(
+        log_variance.exp() - latent_log_variance.exp(), expected_noise.expand_as(mean)
+    )

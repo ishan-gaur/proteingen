@@ -1,7 +1,7 @@
 import torch
 from torch import nn
 from .generative_modeling import GenerativeModel
-from .predictive_modeling import PredictiveModel
+from .predictive_modeling import PredictiveModel, predictor_input_from_token_ids
 from transformers import PreTrainedTokenizerBase
 from contextlib import contextmanager
 from typing import Optional, List
@@ -367,7 +367,10 @@ class DEG(GenerativeModel):
             seq_flat = seq_MXP.view(-1, seq_SP.size(1))
             
             with torch.no_grad():
-                logp_y_g_xtilde_flat = self.pred_model.get_log_probs(seq_flat)
+                predictor_input = predictor_input_from_token_ids(
+                    self.pred_model, seq_flat, self.tokenizer.vocab
+                )  # [M*T, P] native IDs or [M*T, P, K] predictor features
+                logp_y_g_xtilde_flat = self.pred_model.get_log_probs(predictor_input)  # [M*T]
             # Reshape back to [n_samples, n_tok]
             logp_y_g_xtilde_MX = logp_y_g_xtilde_flat.view(n_samples, n_tok)
             # Log-mean-exp over the samples: log( (1/M) sum_m exp(logp_m) )

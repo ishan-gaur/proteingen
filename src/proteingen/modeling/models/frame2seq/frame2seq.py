@@ -5,7 +5,6 @@ from typing import TypedDict
 
 import torch
 from torch import nn
-from torch.nn import functional as F
 
 from frame2seq import __file__ as _frame2seq_init_file
 from frame2seq.model.Frame2seq import frame2seq as _Frame2seqModel
@@ -13,6 +12,7 @@ from frame2seq.utils.featurize import make_s_init, make_z_init
 from frame2seq.utils.pdb2input import get_inference_inputs
 from frame2seq.utils.rigid_utils import Rigid
 
+from ...probability_model import SimplexValuedProbabilityModel
 from ...generative_modeling import (
     GenerativeModelWithEmbedding,
     LogitFormatter,
@@ -166,7 +166,7 @@ class _Frame2seqEnsemble(nn.Module):
         return logits_sum_BPU / len(self.models)  # logits_mean_BPU [B, P, U]
 
 
-class Frame2seq(GenerativeModelWithEmbedding):
+class Frame2seq(SimplexValuedProbabilityModel, GenerativeModelWithEmbedding):
     """Frame2seq structure-conditioned inverse folding model.
 
     Loads Frame2seq's bundled checkpoint ensemble and exposes it through
@@ -408,8 +408,8 @@ class Frame2seq(GenerativeModelWithEmbedding):
             observations=self.observations,
         )
 
-    def forward(self, seq_SP: torch.LongTensor, **kwargs) -> torch.FloatTensor:
-        ohe_BPT = F.one_hot(seq_SP, num_classes=self.tokenizer.vocab_size).float()
+    def forward(self, seq_SP: torch.Tensor, **kwargs) -> torch.FloatTensor:
+        ohe_BPT = self.tokens_to_ohe(seq_SP) if seq_SP.ndim == 2 else seq_SP  # [B, P, T] token probabilities
         if kwargs:
             emb_BPE = self._differentiable_embedding_with_observations(
                 ohe_seq_BPT=ohe_BPT,

@@ -6,6 +6,7 @@ import torch
 from torch.nn import functional as F
 from typing import Callable, Optional, List, TypedDict, TextIO
 from ..modeling.generative_modeling import GenerativeModel, TransitionFunc
+from ..modeling.predictive_modeling import predictor_input_from_token_ids
 from tqdm import tqdm
 
 
@@ -348,7 +349,8 @@ def sample(
             step_tokens[:, flat_start:flat_end] = tokens.cpu()
 
             if record_p_y_gt_t and hasattr(model, "pred_model"):
-                pred_log_probs = model.pred_model.get_log_probs(x_SP)
+                predictor_input = predictor_input_from_token_ids(model.pred_model, x_SP, model.tokenizer.vocab)
+                pred_log_probs = model.pred_model.get_log_probs(predictor_input)
                 p_y_gt_t = torch.exp(pred_log_probs).cpu()
                 if step_p_y_gt_t is not None:
                     step_p_y_gt_t[:, flat_start:flat_end] = p_y_gt_t.unsqueeze(-1).expand(S, n_parallel)
@@ -563,7 +565,8 @@ def build_legacy_predictor_log_prob(tag_model):
         xt = xt.long()
         xt_inner = _pred_window(xt)
         pred_tokens = projection.gen_to_pred_idx_T[xt_inner]
-        return pred_model.get_log_probs(pred_tokens)
+        predictor_input = predictor_input_from_token_ids(pred_model, pred_tokens, pred_model.tokenizer.vocab)
+        return pred_model.get_log_probs(predictor_input)
 
     return predictor_log_prob
 

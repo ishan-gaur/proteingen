@@ -1,6 +1,8 @@
 """Dataset and noise utilities for training generative and predictive protein models."""
 
+import math
 import random
+from itertools import pairwise
 from typing import Any, Callable, Optional, List, Dict, Optional
 from dataclasses import dataclass
 
@@ -159,6 +161,167 @@ class ProteinDataset(Dataset):
         if self.labels is not None:
             item["labels"] = self.labels[idx]
         return item
+
+    def select(self, indices: list[int] | torch.Tensor) -> "ProteinDataset":
+        """Select rows, preserving labels and every observation alongside sequences.
+
+        Accepts one-dimensional integer indices or a boolean mask. Row order and
+        duplicates are preserved. Observation objects are shared, not deep-copied.
+        The result retains the dataset API, including ``collator``.
+        """
+        rows = torch.arange(len(self))[indices].tolist()  # [N_selected] - row indices
+        return ProteinDataset(
+            sequences=[self.sequences[i] for i in rows],
+            observations={
+                key: [values[i] for i in rows]
+                for key, values in self.observations.items()
+            },
+            labels=None if self.labels is None else self.labels[rows],
+        )
+
+    def split(
+        self,
+        *,
+        n_splits: int | None = None,
+        train_size: int | float = -1,  # noqa: PYI041 - counts and fractions differ
+        val_size: int | float = 0,  # noqa: PYI041 - counts and fractions differ
+        test_size: int | float = -1,  # noqa: PYI041 - counts and fractions differ
+        disjoint: bool = True,
+        seed: int | None = None,
+    ) -> list[tuple["ProteinDataset", "ProteinDataset | None", "ProteinDataset"]]:
+        """Draw train/val/test datasets; val is None when val_size=0 (default).
+
+        Sizes are integer counts or fractions of the full dataset. -1 infers
+        the remainder; val_size=-1 requires explicit train and test sizes.
+        Explicit sizes must sum to the dataset size before rounding.
+
+        With disjoint=True, n_splits alone partitions all rows into test folds;
+        a test size alone creates as many disjoint test sets as fit. Supplying
+        both may leave rows never tested, but test sets must fit without overlap.
+        With disjoint=False, provide n_splits and a size to draw independent
+        holdouts. Train/val/test are always disjoint within each split.
+
+        Validation is a second, single split of each non-test dataset. Fractions
+        round to the nearest row; training takes the remainder. Explicit integer
+        training counts are preserved, with validation absorbing rounding instead.
+        Validation sets may overlap across folds. All fields are preserved.
+
+        seed=None draws fresh assignments; an integer repeats them for the same
+        row order, without changing the global torch RNG. Splitting is by row,
+        without grouping duplicate sequences.
+        """
+        n = len(self)
+
+        def _split_size(size: float, *, allow_zero: bool = False) -> float | None:
+            """Resolve a row count, a fraction, or -1 (infer later)."""
+            if type(size) is int and size == -1:
+                return None
+            if allow_zero and type(size) in (int, float) and size == 0:
+                return 0
+            if type(size) is int and 0 < size < n:
+                return size
+            if type(size) is float and 0 < size < 1:
+                return size * n
+            raise ValueError(
+                "Sizes must be counts, fractions in (0, 1), or -1; validation may be 0"
+            )
+
+        n_train = _split_size(train_size)
+        n_val = _split_size(val_size, allow_zero=True)
+        n_test = _split_size(test_size)
+        if n_val is None:
+            if n_train is None or n_test is None:
+                raise ValueError("Inferring val_size requires train_size and test_size")
+            n_val = n - n_train - n_test
+        if n_val < 0:
+            raise ValueError("Validation does not fit alongside training and test")
+        combined_size = None if n_train is None else n_train + n_val
+        outer = self._split_train_test(
+            n_splits=n_splits,
+            n_train=combined_size,
+            n_test=n_test,
+            disjoint=disjoint,
+            seed=seed,
+        )
+        splits = []
+        for i, (train, test) in enumerate(outer):
+            val = None
+            if n_val:
+                exact_train = type(train_size) is int and train_size > 0
+                train, val = train._split_train_test(
+                    n_splits=1,
+                    n_train=n_train if exact_train else None,
+                    n_test=None if exact_train else round(n_val),
+                    seed=None if seed is None else seed + i + 1,
+                )[0]
+            splits.append((train, val, test))
+        return splits
+
+    def _split_train_test(
+        self,
+        *,
+        n_splits: int | None = None,
+        n_train: float | None = None,
+        n_test: float | None = None,
+        disjoint: bool = True,
+        seed: int | None = None,
+    ) -> list[tuple["ProteinDataset", "ProteinDataset"]]:
+        """Draw two-way splits from resolved counts, training on the test complement."""
+        n = len(self)
+        if n_splits is not None and (type(n_splits) is not int or n_splits < 1):
+            raise ValueError("n_splits must be a positive integer")
+        if (
+            n_train is not None
+            and n_test is not None
+            and not math.isclose(n_train + n_test, n)
+        ):
+            raise ValueError("train_size and test_size must cover the dataset")
+        if n_test is None and n_train is not None:
+            n_test = n - n_train
+        if n_test is None:
+            if n_splits is None or not disjoint:
+                raise ValueError("Provide a size, or n_splits with disjoint=True")
+            n_test = n / n_splits
+        if n_test <= 0:
+            raise ValueError("Splitting requires nonempty training and test sets")
+        if n_splits is None:
+            if not disjoint:
+                raise ValueError("Independent holdouts require n_splits")
+            ratio = n / n_test
+            n_splits = (
+                round(ratio) if math.isclose(ratio, round(ratio)) else math.floor(ratio)
+            )
+        if disjoint:
+            if n_splits * n_test > n and not math.isclose(n_splits * n_test, n):
+                raise ValueError("Disjoint test sets do not fit in the dataset")
+            boundaries = [round(i * n_test) for i in range(n_splits + 1)]
+            counts = [end - start for start, end in pairwise(boundaries)]
+        else:
+            counts = [round(n_test)] * n_splits
+        if not counts or min(counts) < 1 or max(counts) >= n:
+            raise ValueError("Splitting requires nonempty training and test sets")
+
+        generator = torch.Generator()
+        if seed is None:
+            generator.seed()
+        else:
+            generator.manual_seed(seed)
+        if disjoint:
+            order = torch.randperm(n, generator=generator)  # [N] - shuffled row indices
+        splits = []
+        offset = 0
+        for count in counts:
+            if disjoint:
+                rows = order[offset : offset + count]  # [N_test] - disjoint test rows
+                offset += count
+            else:
+                rows = torch.randperm(n, generator=generator)[
+                    :count
+                ]  # [N_test] - independent test rows
+            test = torch.zeros(n, dtype=torch.bool)  # [N] - test membership
+            test[rows] = True
+            splits.append((self.select(~test), self.select(test)))
+        return splits
 
     def collator(
         self,
