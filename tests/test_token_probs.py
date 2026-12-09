@@ -114,7 +114,7 @@ class DiscreteEvent(PredictiveModel):
 
 
 def test_mean_field_requires_every_child_to_support_mixtures():
-    from proteingen.modeling import MeanFieldEstimator
+    from proteingen.modeling import MarginalImputationPredictor
 
     soft = LinearEvent({"A": 0, "R": 1}, [[1], [2]])
 
@@ -123,7 +123,7 @@ def test_mean_field_requires_every_child_to_support_mixtures():
     assert isinstance(soft, SimplexValuedProbabilityModel)
     assert not isinstance(mixed, SimplexValuedProbabilityModel)
     with pytest.raises(ValueError, match="soft-input predictor"):
-        MeanFieldEstimator(DiscreteModel(soft.tokenizer), mixed, marginal_temperature=1)
+        MarginalImputationPredictor(DiscreteModel(soft.tokenizer), mixed, marginal_temperature=1)
     with mixed.with_target({"soft": 1, "hard": 1}):
         assert mixed.get_log_probs(torch.tensor([[0, 1]])).shape == (1,)
 

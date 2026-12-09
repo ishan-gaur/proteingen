@@ -246,8 +246,8 @@ class _SimplexValuedIndependentTargets(IndependentTargets, SimplexValuedPredicti
         return torch.stack(event_log_probs).sum(0)
 
 
-class MeanFieldEstimator(PredictiveModel):
-    """Evaluate an OHE predictor at the expected features of masked residues.
+class MarginalImputationPredictor(PredictiveModel):
+    """Score a partial sequence by replacing each masked residue with its predicted amino-acid distribution.
 
     Generator and predictor must represent residues at the same positions.
     Token IDs and predictor feature dimensions may differ. Tokens outside
@@ -264,7 +264,7 @@ class MeanFieldEstimator(PredictiveModel):
         residues: str = "ACDEFGHIKLMNPQRSTVWY",
     ) -> None:
         if not isinstance(predictor, SimplexValuedPredictiveModel):
-            raise ValueError("MeanFieldEstimator requires a soft-input predictor")
+            raise ValueError("MarginalImputationPredictor requires a soft-input predictor")
         super().__init__(generator.tokenizer)
         self.generator = generator
         self.predictor = predictor

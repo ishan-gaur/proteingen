@@ -12,7 +12,7 @@ from .generative_modeling import (
 from .predictive_modeling import (
     SimplexValuedPredictiveModel,
     IndependentTargets,
-    MeanFieldEstimator,
+    MarginalImputationPredictor,
     PredictiveModel,
     categorical_binary_logits,
     binary_logits,
@@ -54,7 +54,7 @@ __all__ = [
     "MaskedModelLogitFormatter",
     "MPNNTokenizer",
     "IndependentTargets",
-    "MeanFieldEstimator",
+    "MarginalImputationPredictor",
     "PredictiveModel",
     "categorical_binary_logits",
     "binary_logits",

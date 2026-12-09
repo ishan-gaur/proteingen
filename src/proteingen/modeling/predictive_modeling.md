@@ -169,7 +169,7 @@ combines predictors on aligned positions. Ordinary token IDs use the first predi
 `with_target` to select the events and set their individual thresholds. Under conditional independence given the sequence, the joint event has log probability
 `log p(⋂ᵢ Eᵢ | x) = Σᵢ log p(Eᵢ | x)`.
 
-`MeanFieldEstimator(generator, predictor, marginal_temperature=1.0)` evaluates
+`MarginalImputationPredictor(generator, predictor, marginal_temperature=1.0)` evaluates
 an OHE predictor on a partially specified sequence. Both models must align
 residue positions. At masked positions it computes the expected predictor
 features under the generator's residue probabilities. Observed residues keep

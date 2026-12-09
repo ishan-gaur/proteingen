@@ -108,4 +108,4 @@ forward feature basis before collating observations and applying temperature.
 
 `SimplexValuedPredictiveModel` accepts these inputs and returns the log probability of the current target event. `IndependentTargets` has this capability when every child does.
 It passes named columns to each child before any feature projection.
-`MeanFieldEstimator` requires this capability at construction.
+`MarginalImputationPredictor` requires this capability at construction.
