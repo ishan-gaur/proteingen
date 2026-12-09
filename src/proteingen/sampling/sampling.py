@@ -7,7 +7,7 @@ from torch.nn import functional as F
 from typing import Callable, Optional, List, TypedDict, TextIO
 from ..modeling.generative_modeling import GenerativeModel, TransitionFunc
 from ..modeling.guide import TAG
-from ..modeling.predictive_modeling import predictor_input_from_token_ids
+from ..modeling.predictive_modeling import PredictiveModel, predictor_input_from_token_ids
 from tqdm import tqdm
 
 
@@ -25,6 +25,7 @@ class SamplingTrajectory(TypedDict):
     """
 
     sequences: list[str]
+    token_ids: torch.Tensor  # [S, P] completed sequences on the model device
     step_log_probs: torch.Tensor
     step_positions: torch.Tensor
     step_tokens: torch.Tensor
@@ -242,12 +243,7 @@ def sample(
     distribution at each step. If ``in_order`` is not provided, a random
     permutation of masked positions is generated for each sequence.
 
-    **Sharp edge**: unmask orders are padded to uniform length across sequences
-    with position 0 (typically BOS/CLS). At padding steps, ALL sequences are
-    still sampled at their designated positions — including the padding position.
-    If the model's logit formatter is correctly configured, special-token
-    positions predict only themselves, making the padding a no-op. If logits
-    are NOT properly formatted, the token at position 0 may be mutated.
+    Padded entries in the decoding schedule do not update the sequence.
 
     Args:
         model: a GenerativeModel (or guided TAG/DEG model).
@@ -308,6 +304,8 @@ def sample(
 
     preview = LiveSamplingPreview(model.tokenizer, enabled=live_preview)
 
+    order_lengths = torch.tensor([len(order) for order in in_order], device=model.device)
+    slots = torch.arange(n_parallel, device=model.device)
     with preview, tqdm(total=n_steps) as pbar:
         for step in range(n_steps):
             positions = order_steps[:, step, :]  # (S, n_parallel)
@@ -337,7 +335,9 @@ def sample(
             ).reshape(S, n_parallel)  # (S, n_parallel)
 
             # Update sequences
-            x_SP.scatter_(1, positions, tokens)
+            active = step * n_parallel + slots < order_lengths[:, None]  # [S, n_parallel]
+            rows, columns = active.nonzero(as_tuple=True)
+            x_SP[rows, positions[rows, columns]] = tokens[rows, columns]
 
             # Record trajectory
             flat_start = step * n_parallel
@@ -369,11 +369,108 @@ def sample(
 
     return SamplingTrajectory(
         sequences=sequences,
+        token_ids=x_SP,
         step_log_probs=step_log_probs,
         step_positions=step_positions,
         step_tokens=step_tokens,
         step_p_y_gt_t=step_p_y_gt_t,
     )
+
+
+class ParticleSample(TypedDict):
+    samples: torch.Tensor  # [B, ...] - one selected sample per input
+    particles: torch.Tensor  # [B, K, ...] - final proposals before resampling
+    log_weights: torch.Tensor  # [B, K] - normalized final importance weights
+    indices: torch.Tensor  # [B] - selected particle within each input group
+
+
+def update_log_weights(
+    log_factors: torch.Tensor, log_weights: torch.Tensor | None = None
+) -> torch.Tensor:
+    """Multiply particle weights by nonnegative factors and normalize each group.
+
+    Inputs are in log space. Omit log_weights for uniform starting weights.
+    An additive constant shared by a group cancels. Negative infinity gives
+    zero weight; each group needs at least one particle with positive mass.
+    """
+    if log_factors.ndim == 0 or log_factors.shape[-1] == 0:
+        raise ValueError("Expected a nonempty particle dimension")
+    if log_weights is not None and log_weights.shape != log_factors.shape:
+        raise ValueError("Weights and factors must have the same shape")
+    # Remove large common offsets before combining factors and prior weights.
+    normalized = log_factors.double().log_softmax(-1)
+    if log_weights is not None:
+        previous = log_weights.double().log_softmax(-1)
+        normalized = (previous + normalized).log_softmax(-1)
+    if torch.isnan(normalized).any():
+        raise ValueError("Each particle group needs finite, nonzero total mass")
+    return normalized
+
+
+@torch.no_grad()
+def sample_particles(
+    model: GenerativeModel,
+    x_SP: torch.LongTensor | List[str],
+    n_particles: int,
+    *,
+    n_parallel: int = 1,
+    in_order: Optional[list[torch.LongTensor] | str] = None,
+    live_preview: bool = False,
+) -> torch.Tensor:
+    """Complete K copies per input with sample(); return token IDs [B, K, P].
+
+    Accepts native token IDs or strings. An explicit decoding order is
+    supplied per original input and shared by its K copies. With no order
+    specified, sample() draws an independent random order for each copy.
+    """
+    if n_particles < 1 or not len(x_SP):
+        raise ValueError("Expected a nonempty sequence batch and positive n_particles")
+    if isinstance(x_SP, list):
+        x_SP = model.tokenizer(x_SP, padding=True, return_tensors="pt")["input_ids"]
+    if x_SP.ndim != 2 or x_SP.dtype != torch.long:
+        raise ValueError("Expected token IDs [batch, position]")
+    if isinstance(in_order, list):
+        if len(in_order) != len(x_SP):
+            raise ValueError("Expected one decoding order per starting sequence")
+        in_order = [order for order in in_order for _ in range(n_particles)]
+
+    starts = x_SP.repeat_interleave(n_particles, dim=0)  # [B*K, P]
+    trajectory = sample(
+        model, starts, n_parallel=n_parallel, in_order=in_order, live_preview=live_preview
+    )
+    return trajectory["token_ids"].reshape(len(x_SP), n_particles, x_SP.size(1))
+
+
+@torch.no_grad()
+def sample_reweighted_particles(
+    predictor: PredictiveModel,
+    particles: torch.Tensor,
+    *,
+    source_vocabulary: dict[str, int] | None = None,
+) -> ParticleSample:
+    """Score [B, K, P] token IDs and draw one particle per starting sequence.
+
+    Set the predictor's target before calling. Supply the generator vocabulary
+    when particle IDs differ from the predictor's native IDs.
+    """
+    if particles.ndim != 3 or particles.dtype != torch.long or not particles.size(1):
+        raise ValueError("Expected token IDs [batch, particle, position] with at least one particle")
+    batch, count, length = particles.shape
+    tokens = particles.reshape(batch * count, length)  # [B*K, P]
+    if source_vocabulary is not None:
+        tokens = predictor_input_from_token_ids(predictor, tokens, source_vocabulary)
+    scores = predictor.get_log_probs(tokens)  # [B*K] target event log probabilities
+    if scores.shape != (batch * count,) or scores.device != particles.device:
+        raise ValueError("Predictor must return one log probability per particle on its device")
+    log_weights = update_log_weights(scores.reshape(batch, count))  # [B, K]
+    indices = torch.multinomial(log_weights.exp(), 1).squeeze(1)  # [B]
+    groups = torch.arange(len(particles), device=particles.device)
+    return {
+        "samples": particles[groups, indices],
+        "particles": particles,
+        "log_weights": log_weights,
+        "indices": indices,
+    }
 
 
 def any_order_ancestral_step(

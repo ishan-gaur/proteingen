@@ -1,8 +1,11 @@
 """Sampling utilities for generative models."""
 
-from .particles import ParticleSample, bayes_reweight, sample_particles
 from .sampling import (
     LiveSamplingPreview,
+    ParticleSample,
+    update_log_weights,
+    sample_reweighted_particles,
+    sample_particles,
     SamplingTrajectory,
     any_order_ancestral_step,
     build_legacy_predictor_log_prob,
@@ -18,12 +21,13 @@ __all__ = [
     "ParticleSample",
     "SamplingTrajectory",
     "any_order_ancestral_step",
-    "bayes_reweight",
+    "update_log_weights",
     "build_legacy_predictor_log_prob",
     "generate_unmask_orders",
     "mask_by_order",
     "sample",
     "sample_ctmc_linear_interpolation",
     "sample_flow_matching_legacy",
+    "sample_reweighted_particles",
     "sample_particles",
 ]

@@ -35,42 +35,31 @@ Legacy flow-matching sampler with `dt` and `x1_temp` parameters. Kept for reprod
 
 ### `sample_particles`
 
-Model-independent particle guidance. Supply a proposal function mapping a tensor
-batch to new states, and a log-likelihood function returning one scalar per state:
+`sample_particles(model, x_SP, n_particles=K)` repeats each input K times
+and runs ancestral sampling on the expanded batch. It accepts strings or token IDs
+and supports the ancestral sampler’s decoding order, parallelism, and preview options. It returns completed token
+IDs with shape `[batch, particle, position]`. To draw one completion per input,
+pass the predictor and particles to `sample_reweighted_particles`.
 
 ```python
-from proteingen.sampling import sample_particles, any_order_ancestral_step
+from proteingen.sampling import sample_particles, sample_reweighted_particles
 
-# Compatible generator/predictor tokenization; otherwise adapt in the scorer.
-def propose(tokens):
-    return any_order_ancestral_step(
-        generator, tokens, n_parallel=1,
-        mask_token_id=generator.tokenizer.mask_token_id,
-    )
-
+particles = sample_particles(generator, initial, n_particles=10)
 with predictor.with_target(threshold):
-    result = sample_particles(
-        propose, predictor.get_log_probs, initial,
-        n_particles=10, n_steps=n_masked_positions,
-    )
+    result = sample_reweighted_particles(predictor, particles, source_vocabulary=generator.tokenizer.vocab)
 selected_tokens = result["samples"]
 ```
 
-For predictors that only score completed sequences, let `propose` generate the
-entire completion and use `n_steps=1` (the default). The proposal can wrap any
-generative sampler, including diffusion. Tensor shape/device must be preserved.
-Intermediate predictor scores must preserve support for desired final paths.
+The optional source vocabulary translates particle IDs into the predictor's vocabulary.
+The result includes the particles, normalized log weights, and selected indices.
+Other sampling methods can pass their own grouped particles to the same
+resampling function.
 
-Each input has its own particle group. Resampling uses likelihood ratios between
-steps, avoiding repeated evidence. Returns one sample per input plus final
-particles, normalized log weights, and selected particle indices. The proposal
-defines the prior; targeting another prior requires a density-ratio correction
-in the supplied score. Finite-particle results approximate that posterior.
-
-`bayes_reweight(log_likelihood, log_weights=None)` also exposes the log-space
-Bayes update separately. Unnormalized likelihoods are valid: an unknown common
-multiplier cancels within each group. Negative infinity denotes zero likelihood;
-NaN, positive infinity, and groups with no positive mass raise an error.
+`update_log_weights(log_factors, log_weights=None)` multiplies current
+weights by nonnegative incremental factors and normalizes within each group.
+Factors may exceed one. A common scale cancels, and zero mass is represented
+by negative infinity in log space. The predictor-based resampler uses target
+event probabilities as its factors.
 
 ## Helpers
 

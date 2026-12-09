@@ -60,20 +60,28 @@ Legacy flow-matching sampler used in the stability guidance comparison. Euler sa
 
 ## Particle guidance
 
-`sample_particles(propose, log_likelihood, initial, n_particles=..., n_steps=1)`
-accepts a tensor proposal function and a scalar-per-sequence log-likelihood
-function. Both receive the flattened particle batch. This decouples particle
-resampling from model type, tokenizer, and the choice of ancestral or diffusion
-sampler. Adapt tokenization in the scoring callable when needed.
+`sample_particles(model, x_SP, n_particles=K)` repeats each input K times
+and runs ancestral sampling on the expanded batch. It accepts strings or token IDs
+and supports the ancestral sampler’s decoding order, parallelism, and preview options. It returns completed token
+IDs with shape `[batch, particle, position]`. To draw one completion per input,
+pass the predictor and particles to `sample_reweighted_particles`.
 
-With one step, propose full completions and score only those. With multiple
-steps, score partial states too: intermediate resampling uses likelihood ratios
-so evidence is not counted repeatedly. Resampling stays within each input's
-particle group; one final sample is returned per input, along with final
-particles, normalized log weights, and selected indices.
+```python
+from proteingen.sampling import sample_particles, sample_reweighted_particles
 
-`bayes_reweight(log_likelihood, log_weights=None)` implements a stable log-space
-Bayes update on existing particles. Unnormalized likelihoods are supported;
-their unknown multiplier must be common across particles within each group.
-The proposal defines the prior. A guided proposal requires an explicit density
-correction in the score if the intended prior is the unguided generator.
+particles = sample_particles(generator, initial, n_particles=10)
+with predictor.with_target(threshold):
+    result = sample_reweighted_particles(predictor, particles, source_vocabulary=generator.tokenizer.vocab)
+selected_tokens = result["samples"]
+```
+
+The optional source vocabulary translates particle IDs into the predictor's vocabulary.
+The result includes the particles, normalized log weights, and selected indices.
+Other sampling methods can pass their own grouped particles to the same
+resampling function.
+
+`update_log_weights(log_factors, log_weights=None)` multiplies current
+weights by nonnegative incremental factors and normalizes within each group.
+Factors may exceed one. A common scale cancels, and zero mass is represented
+by negative infinity in log space. The predictor-based resampler uses target
+event probabilities as its factors.
